@@ -142,7 +142,48 @@ function fitQueue(){
  frame.style.left='-824px';frame.style.top='-31px';
 }
 fitQueue();new ResizeObserver(fitQueue).observe(stage);
-const SPECIAL_CLOSURES=[{date:'2026-11-28',periods:['午','晚']}];
+let SPECIAL_CLOSURES=[{date:'2026-11-28',periods:['午','晚']}];
+const noticeBox=document.querySelector('.closure-header-note');
+const noticeUrl='https://docs.google.com/spreadsheets/d/1bjLMG9JQ5ia07WWumduLOYBJoeEncfK4qA5bvSxiKfQ/gviz/tq?gid=879558803&headers=1&tq='+encodeURIComponent('select A,B,C,D,E,F')+'&tqx=out:json;responseHandler:clinicNoticeResponse';
+let noticeLoaded=false;
+function taipeiDate(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
+function noticeDate(cell){
+ if(!cell||cell.v==null)return '';
+ const v=String(cell.v).trim(),m=v.match(/^Date\((\d+),(\d+),(\d+)\)$/);
+ if(m)return m[1]+'-'+String(Number(m[2])+1).padStart(2,'0')+'-'+m[3].padStart(2,'0');
+ const d=v.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+ return d?d[1]+'-'+d[2].padStart(2,'0')+'-'+d[3].padStart(2,'0'):'';
+}
+function clinicNoticeResponse(data){
+ if(data.status!=='ok'||!data.table||!Array.isArray(data.table.rows))return;
+ const today=taipeiDate(),active=[],closures=[];
+ for(const row of data.table.rows){
+  const c=row.c||[],enabled=c[0]?.v===true||String(c[0]?.v).toUpperCase()==='TRUE';
+  if(!enabled)continue;
+  const content=String(c[1]?.v??'').trim(),start=noticeDate(c[2]),end=noticeDate(c[3]),date=noticeDate(c[4]);
+  if((c[2]?.v&&!start)||(c[3]?.v&&!end)||(start&&end&&start>end))continue;
+  if(content&&(!start||today>=start)&&(!end||today<=end))active.push(content);
+  const periods=['早','午','晚'].filter(p=>String(c[5]?.v??'').includes(p));
+  if(date&&periods.length)closures.push({date,periods});
+ }
+ SPECIAL_CLOSURES=closures;noticeLoaded=true;
+ noticeBox.replaceChildren();
+ if(active.length){
+  const label=document.createElement('span');label.className='closure-pill';label.textContent='診所公告';noticeBox.append(label);
+  const p=document.createElement('p');
+  for(const content of active){const strong=document.createElement('strong');strong.textContent=content;p.append(strong);}
+  noticeBox.append(p);noticeBox.style.display='';
+ }else noticeBox.style.display='none';
+ renderRoster();
+}
+function refreshNotices(){
+ const prev=document.getElementById('notice-feed');if(prev)prev.remove();
+ const script=document.createElement('script');script.id='notice-feed';script.src=noticeUrl+'&_='+Date.now();script.async=true;
+ script.onerror=()=>{if(!noticeLoaded&&taipeiDate()>'2026-11-28'){noticeBox.style.display='none';SPECIAL_CLOSURES=[];renderRoster();}};
+ document.head.append(script);
+}
+if(taipeiDate()>'2026-11-28')noticeBox.style.display='none';
+
 function getSchedule(date=new Date()){
  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date).map(p=>[p.type,p.value]));
  const dayIndex={Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6,Sun:7}[parts.weekday];
@@ -174,7 +215,7 @@ function renderRoster(){
  document.querySelector('.queue-numbers').hidden=Boolean(current.specialClosed);
  document.querySelector('.queue-info-layout').classList.toggle('announced-closed',Boolean(current.specialClosed));
 }
-renderRoster();setInterval(renderRoster,30000);
+renderRoster();setInterval(renderRoster,30000);refreshNotices();setInterval(refreshNotices,120000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderRoster()});
 document.getElementById('refresh').addEventListener('click',()=>{frame.src=FRAME_URL;});
 </script>
