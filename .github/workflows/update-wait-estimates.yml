@@ -2,17 +2,6 @@ name: 更新候診估算資料
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/update_wait_estimates.py'
-      - 'scripts/fetch_queue.py'
-      - '.github/workflows/update-wait-estimates.yml'
-  schedule:
-    - cron: '33-58/5 0,6,10 * * *'
-    - cron: '3-58/5 1-3,7-9,11-12 * * *'
-    - cron: '3-13/5 4 * * *'
-    - cron: '3-43/5 13 * * *'
 
 permissions:
   contents: write

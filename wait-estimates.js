@@ -4,7 +4,6 @@
   const standardMinutes = 4;
   const minute = 60000;
   const staleAfter = 12 * minute;
-  const historyUrl = "https://raw.githubusercontent.com/yuyao62/-Bo-Qun-Clinic/queue-data/wait-estimates.json";
   const get = id => document.getElementById(id);
   const showNumber = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 1 });
   const showTime = new Intl.DateTimeFormat("zh-TW", {
@@ -12,6 +11,7 @@
   });
   const roomSelect = get("estimate-room");
   const form = get("estimate-form");
+  const historyUrl = form.dataset.historyUrl;
   const manual = get("estimate-manual");
   const ownInput = get("estimate-own");
   let history = [];
@@ -131,7 +131,7 @@
       displaySpeed(speed,"依近期叫號變化估算");
     } else {
       status.textContent = published ? "目前沒有近期叫號資料，可依看板手動輸入。"
-        : "自動候診資料暫未取得，可依看板手動輸入。";
+        : "可依上方候診看板手動輸入目前叫號。";
       displaySpeed(null,"");
     }
 
@@ -159,7 +159,7 @@
   }
 
   async function load() {
-    if (fetching) return;
+    if (!historyUrl || fetching) return;
     fetching = true;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(),8000);
@@ -185,8 +185,10 @@
   manual.addEventListener("toggle",render);
   get("refresh").addEventListener("click",load);
   window.addEventListener("clinic-schedule-updated",render);
-  document.addEventListener("visibilitychange",() => { if (!document.hidden) load(); });
   render();
-  load();
-  setInterval(() => { if (!document.hidden) load(); },minute);
+  if (historyUrl) {
+    document.addEventListener("visibilitychange",() => { if (!document.hidden) load(); });
+    load();
+    setInterval(() => { if (!document.hidden) load(); },minute);
+  }
 })();

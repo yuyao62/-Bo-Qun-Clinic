@@ -6,7 +6,7 @@
 
 網站直接嵌入原站的公開候診區塊，顯示門診序及等待人數，由原站約每 60 秒更新。電腦與手機均只擷取原站畫面中的號碼及等待人數。醫師欄獨立顯示「門診表排班醫師」，以台灣時間讀取下方門診表當日、當時段的醫師姓氏，每 30 秒檢查跨時段切換。星期二下午依修正顯示羅醫師；非表定時段及休診時會明確標示。排班資訊不代表原站回報的即時看診醫師。原站看板由瀏覽器直接嵌入。
 
-Pages 設定維持 **Deploy from a branch → main → /(root)**。叫號速度與掛號號碼的候診估算由 `wait-estimates.js` 計算。GitHub Actions 在門診時段約每 5 分鐘讀取原站公開診間、叫號、等待人數及更新時間，短期資料檔寫到 `queue-data` 分支，供前端取用。資料逾時或不足時，可依原站看板手動估算。個人掛號號碼只在目前瀏覽器頁面計算。
+Pages 設定維持 **Deploy from a branch → main → /(root)**。叫號速度與掛號號碼的候診估算由 `wait-estimates.js` 計算，目前可依原站看板手動輸入。個人掛號號碼只在目前瀏覽器頁面計算。公開候診資料採集工作流供手動連線測試，等原站能穩定連線並提供近期紀錄後，可在 `estimate-form` 設定 `data-history-url` 啟用自動資料。
 
 原站：https://wroom.vision.com.tw/MainPage/ClinicInfo.aspx?CliID=QCpjCdqyOd8V%2buKpwwfjbg==
 
