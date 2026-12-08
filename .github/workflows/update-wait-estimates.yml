@@ -1,0 +1,53 @@
+name: 更新候診估算資料
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/update_wait_estimates.py'
+      - 'scripts/fetch_queue.py'
+      - '.github/workflows/update-wait-estimates.yml'
+  schedule:
+    - cron: '33-58/5 0,6,10 * * *'
+    - cron: '3-58/5 1-3,7-9,11-12 * * *'
+    - cron: '3-13/5 4 * * *'
+    - cron: '3-43/5 13 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clinic-wait-estimates
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v6
+      - name: 擷取公開候診資料
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          data_ref="refs/heads/queue-data"
+          existing="$(git ls-remote origin "$data_ref")"
+          if [[ -n "$existing" ]]; then
+            git fetch --no-tags origin "$data_ref:refs/remotes/origin/queue-data"
+            git show origin/queue-data:wait-estimates.json > "$tmp/previous.json"
+          fi
+          python3 scripts/update_wait_estimates.py --previous "$tmp/previous.json" --output "$tmp/wait-estimates.json"
+          if [[ -n "$existing" ]]; then
+            git switch --create queue-data --no-track origin/queue-data
+          else
+            git switch --orphan queue-data
+          fi
+          cp "$tmp/wait-estimates.json" wait-estimates.json
+          git add wait-estimates.json
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m '更新候診估算資料'
+          git push origin "HEAD:$data_ref"

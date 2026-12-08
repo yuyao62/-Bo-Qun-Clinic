@@ -80,6 +80,22 @@ header{height:auto;min-height:220.8px;padding:28px 0}
 .header-inner{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .header-link{grid-column:1/-1;justify-self:end}
 }
+.queue-estimates{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:18px;padding:24px;border-top:1px solid var(--line);background:#f6f8fd}
+.queue-estimate-card{min-width:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+.queue-estimate-card h3{margin:0;font-size:17px;color:var(--ink)}
+.queue-estimate-card p{margin:4px 0}
+.queue-estimate-baseline,.queue-estimate-small,.queue-estimate-source{font-size:13px;color:var(--muted)}
+.queue-estimate-result{font-size:clamp(19px,3.6vw,25px);font-weight:800;color:#243aaf;line-height:1.4;overflow-wrap:anywhere}
+.queue-estimate-source,.queue-estimate-disclaimer{grid-column:1/-1;margin:0}
+.queue-estimate-disclaimer{font-weight:700;border-left:4px solid #e2be28;background:#fff8d9;border-radius:7px;padding:10px 12px;font-size:14px}
+.queue-estimate-form label,.queue-estimate-form select,.queue-estimate-form input{display:block;min-width:0}
+.queue-estimate-form label{font-size:13px;font-weight:700}
+.queue-estimate-form [hidden]{display:none}
+.queue-estimate-form input,.queue-estimate-form select{font:inherit;font-size:16px;margin:4px 0 8px;padding:8px;width:100%;border:1px solid #c0cae3;border-radius:8px;background:#fff;color:var(--ink)}
+.queue-estimate-form details{margin-top:7px}
+.queue-estimate-form summary{font-size:13px;font-weight:700;color:#243aaf;cursor:pointer}
+.queue-estimate-manual{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;padding-top:7px}
+@media(max-width:640px){.queue-estimates{grid-template-columns:1fr;padding:14px;gap:10px}.queue-estimate-card{padding:12px}}
 </style>
 </head>
 <body>
@@ -93,6 +109,34 @@ header{height:auto;min-height:220.8px;padding:28px 0}
   <div class="queue-numbers"><div class="live-frame-stage" id="live-stage"><div class="live-frame-zoom" id="live-zoom"><div class="live-frame-crop" id="live-crop"><iframe id="live-queue" title="博群診所原站候診資訊：門診序為看診號碼，等待為候診人數" src="https://wroom.vision.com.tw/MainPage/ClinicInfo.aspx?CliID=QCpjCdqyOd8V%2buKpwwfjbg==#dnn_ctr655_ViewVWWL_Clinics_mcsModuleCont_ctl00_visWInfos_gvwCRoom" scrolling="no" loading="eager" tabindex="-1"></iframe></div></div></div>
  </div></div>
  <div class="dashboard-bottom"><div class="time"><p>門診序＝目前看診號碼・等待＝候診人數</p><p>數字由原站約每 60 秒更新</p></div><button class="refresh" id="refresh" type="button">↻ 重新載入原站</button></div>
+ <section class="queue-estimates" aria-label="叫號速度與候診時間估算">
+  <div class="queue-estimate-card">
+   <h3>叫號速度</h3>
+   <p class="queue-estimate-baseline">基準：每位 4 分鐘</p>
+   <p id="estimate-speed" class="queue-estimate-result">叫號紀錄不足</p>
+   <p id="estimate-speed-detail" class="queue-estimate-small"></p>
+  </div>
+  <div class="queue-estimate-card">
+   <h3>預估還要等多久</h3>
+   <form class="queue-estimate-form" id="estimate-form">
+    <label id="estimate-room-label" hidden>診間<select id="estimate-room"></select></label>
+    <label>已報到的掛號號碼<input id="estimate-own" type="number" inputmode="numeric" min="1" max="999999" step="1" placeholder="例如 24" autocomplete="off"></label>
+    <p id="estimate-answer" class="queue-estimate-result" role="status">請輸入掛號號碼</p>
+    <p id="estimate-answer-detail" class="queue-estimate-small"></p>
+    <details id="estimate-manual">
+     <summary>依候診看板手動估算</summary>
+     <div class="queue-estimate-manual">
+      <label>目前叫號<input id="estimate-manual-current" type="number" inputmode="numeric" min="1" max="999999" step="1" placeholder="例如 20"></label>
+      <label>目前等待人數（選填）<input id="estimate-manual-waiting" type="number" inputmode="numeric" min="0" max="999999" step="1"></label>
+      <label>前一次記下的叫號（選填）<input id="estimate-manual-previous" type="number" inputmode="numeric" min="1" max="999999" step="1"></label>
+      <label>兩次叫號相隔分鐘（選填）<input id="estimate-manual-minutes" type="number" inputmode="decimal" min="1" max="60" step="any"></label>
+     </div>
+    </details>
+   </form>
+  </div>
+  <p class="queue-estimate-source" id="estimate-source">自動候診資料讀取中。</p>
+  <p class="queue-estimate-disclaimer">預估僅供參考，實際等候時間以現場看診及叫號情況為主。</p>
+ </section>
 </section>
 <div class="notice"><span class="info" aria-hidden="true">ⓘ</span><p>排班醫師依下方門診表顯示，候診號碼與等待人數由原站更新。臨時異動及實際叫號請以診所為準；數字畫面空白時請開啟原站查詢。</p></div>
 <nav class="actions" aria-label="就診聯絡"><a class="action primary source" target="_blank" rel="noopener noreferrer"><div><p class="action-title">開啟原站候診查詢</p><p class="action-sub">全國雲端候診中心</p></div><span class="arrow" aria-hidden="true">↗</span></a><a class="action" href="tel:0224601356"><div><p class="action-title">致電博群診所</p><p class="action-sub">02-2460-1356</p></div><span class="arrow" aria-hidden="true">↗</span></a><a class="action" href="https://www.google.com/maps/search/?api=1&amp;query=博群診所%20基隆市中正區新豐街446號" target="_blank" rel="noopener noreferrer"><div><p class="action-title">門市交通</p><p class="action-sub">新豐街 446 號</p></div><span class="arrow" aria-hidden="true">↗</span></a></nav>
@@ -214,11 +258,13 @@ function renderRoster(){
  document.getElementById('roster-session').textContent=current.session;
  document.querySelector('.queue-numbers').hidden=Boolean(current.specialClosed);
  document.querySelector('.queue-info-layout').classList.toggle('announced-closed',Boolean(current.specialClosed));
+ window.dispatchEvent(new Event('clinic-schedule-updated'));
 }
 renderRoster();setInterval(renderRoster,30000);refreshNotices();setInterval(refreshNotices,120000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderRoster()});
 document.getElementById('refresh').addEventListener('click',()=>{frame.src=FRAME_URL;});
 </script>
+<script src="wait-estimates.js" defer></script>
 </body>
 </html>
 
