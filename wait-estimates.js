@@ -76,12 +76,12 @@
       ? input.valueAsNumber : null;
   }
 
-  function displaySpeed(speed, description) {
+  function displaySpeed(speed, description, hint) {
     const result = get("estimate-speed");
     const detail = get("estimate-speed-detail");
     if (!speed) {
-      result.textContent = "叫號紀錄不足";
-      detail.textContent = "候診時間以每位 4 分鐘估算。";
+      result.textContent = "尚無速度估算";
+      detail.textContent = hint;
       return;
     }
     const delta = speed.elapsed - speed.advances*standardMinutes;
@@ -103,13 +103,16 @@
     const old = manualCurrent === null ? null : numericInput("estimate-manual-previous");
     const elapsed = manualCurrent === null ? null : numericInput("estimate-manual-minutes");
     const own = numericInput("estimate-own");
+    const speedHint = current === null ? "請在候診區填入目前叫號。"
+      : old === null || elapsed === null ? "請填入前一次叫號及相隔分鐘。"
+      : "目前叫號須大於前一次叫號。";
     const status = get("estimate-source");
     const answer = get("estimate-answer");
     const detail = get("estimate-answer-detail");
 
     if (closed) {
       status.textContent = "本時段公告休診。";
-      displaySpeed(null,"");
+      displaySpeed(null,"","本時段暫停估算。");
       answer.textContent = "本時段暫停估算";
       detail.textContent = "";
       return;
@@ -119,20 +122,20 @@
     if (manualCurrent !== null) {
       status.textContent = "手動輸入 · 目前叫 "+manualCurrent+" 號"+
         (waiting === null ? "" : " · 等待 "+waiting+" 人");
-      if (old !== null && elapsed !== null && manualCurrent-old >= 3) {
+      if (old !== null && elapsed !== null && manualCurrent > old) {
         speed = { advances: manualCurrent-old, elapsed, average: elapsed/(manualCurrent-old) };
       }
-      displaySpeed(speed,"依手動記錄的叫號變化估算");
+      displaySpeed(speed,"依兩次叫號估算",speedHint);
     } else if (latest) {
       const samples = history.filter(sample => sample.room === latest.room && sample.at <= latest.at);
       speed = recentSpeed(samples,latest);
       status.textContent = "原站 "+showTime.format(latest.at)+" 更新 · "+latest.room+" · 目前叫 "+current+" 號"+
         (waiting === null ? "" : " · 等待 "+waiting+" 人");
-      displaySpeed(speed,"依近期叫號變化估算");
+      displaySpeed(speed,"依近期叫號變化估算","近期叫號紀錄不足。");
     } else {
       status.textContent = published ? "目前沒有近期叫號資料，可依看板手動輸入。"
         : "依上方候診看板輸入目前叫號和等待人數。";
-      displaySpeed(null,"");
+      displaySpeed(null,"",speedHint);
     }
 
     if (own === null) {
@@ -181,6 +184,7 @@
 
   form.addEventListener("submit",event => { event.preventDefault(); render(); });
   form.addEventListener("input",render);
+  get("estimate-speed-inputs").addEventListener("input",render);
   roomSelect.addEventListener("change",render);
   get("refresh").addEventListener("click",load);
   window.addEventListener("clinic-schedule-updated",render);
