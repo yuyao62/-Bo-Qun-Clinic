@@ -117,11 +117,11 @@ header{height:auto;min-height:220.8px;padding:28px 0}
    <h3>叫號速度</h3>
    <p class="queue-estimate-baseline">基準：每位 4 分鐘，約 15 位／小時</p>
    <p id="estimate-speed" class="queue-estimate-result" role="status">暫無即時叫號資料</p>
-   <p id="estimate-speed-detail" class="queue-estimate-small">取得即時叫號紀錄後，會自動估算速度。</p>
+   <p id="estimate-speed-detail" class="queue-estimate-small">依開診時間與目前門診序估算（假設每診從 1 號起算）。</p>
   </div>
   <div class="queue-estimate-card">
    <h3>預估還要等多久</h3>
-   <form class="queue-estimate-form" id="estimate-form">
+   <form class="queue-estimate-form" id="estimate-form" data-history-url="https://raw.githubusercontent.com/yuyao62/-Bo-Qun-Clinic/queue-data/wait-estimates.json">
     <label id="estimate-room-label" hidden>診間<select id="estimate-room"></select></label>
     <div class="queue-estimate-inputs">
      <label>目前叫號（看板門診序）<input id="estimate-manual-current" type="number" inputmode="numeric" min="1" max="999999" step="1" placeholder="例如 17"></label>
@@ -262,7 +262,7 @@ renderRoster();setInterval(renderRoster,30000);refreshNotices();setInterval(refr
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderRoster()});
 document.getElementById('refresh').addEventListener('click',()=>{frame.src=FRAME_URL;});
 </script>
-<script src="wait-estimates.js?v=6" defer></script>
+<script src="wait-estimates.js?v=7" defer></script>
 </body>
 </html>
 
