@@ -30,20 +30,15 @@
     }).sort((a,b) => a.at-b.at);
   }
 
-  function recentSpeed(samples, latest) {
-    if (!latest?.session || !(latest.waiting > 0)) return null;
-    let next = latest;
-    let earliest = latest;
-    for (let i=samples.length-2; i>=0; i--) {
-      const sample = samples[i];
-      if (sample.period !== latest.period || sample.session !== latest.session || !(sample.waiting > 0) ||
-          latest.at-sample.at > 30*minute || next.at-sample.at > 12*minute ||
-          next.at <= sample.at || next.current < sample.current) break;
-      earliest = next = sample;
-    }
-    const advances = latest.current-earliest.current;
-    const elapsed = (latest.at-earliest.at)/minute;
-    return advances >= 3 && elapsed >= 8 ? { advances, elapsed, average: elapsed/advances } : null;
+  function sessionSpeed(current, at) {
+    if (!(current > 0)) return null;
+    const schedule = typeof getSchedule === "function" ? getSchedule(new Date(at)) : null;
+    if (!schedule || schedule.closed) return null;
+    const start = schedule.session.match(/(\d{2}):(\d{2})/);
+    if (!start) return null;
+    const parts = Object.fromEntries(showTime.formatToParts(at).map(p=>[p.type,p.value]));
+    const elapsed = Number(parts.hour)*60+Number(parts.minute)-Number(start[1])*60-Number(start[2]);
+    return elapsed > 0 ? {average:elapsed/current,elapsed,start:start[0],current} : null;
   }
 
   function remainingWait(own, current, waiting, average) {
@@ -84,10 +79,10 @@
     if (!speed) {
       result.style.color = "";
       result.textContent = closed ? "本時段暫停估算"
-        : hasQueue ? "累積叫號紀錄中" : "暫無即時叫號資料";
+        : hasQueue ? "尚無有效門診進度" : "暫無即時叫號資料";
       detail.textContent = closed ? "" : hasQueue
-        ? "同一診間、同一位醫師有足夠的近期叫號紀錄後，會自動顯示。"
-        : "取得即時叫號紀錄後，會自動估算速度。";
+        ? "門診開始且叫號大於零後即可估算。"
+        : "讀取原站門診序後立即計算，不需累積紀錄。";
       return;
     }
     const deviation = (speed.average / standardMinutes - 1) * 100;
@@ -96,7 +91,7 @@
     const level = magnitude < 10 ? "正常" : magnitude < 20 ? "稍"+direction : magnitude < 30 ? "偏"+direction : "明顯偏"+direction;
     result.textContent = level + (magnitude < 10 ? "（接近基準）" : " · 較基準"+direction+" "+showNumber.format(magnitude)+"%");
     result.style.color = magnitude < 10 ? "#243aaf" : deviation < 0 ? "#18734b" : magnitude >= 30 ? "#b42318" : "#a05a10";
-    detail.textContent = "依近期叫號紀錄估算 · 平均約 "+showNumber.format(speed.average)+
+    detail.textContent = "依 "+speed.start+" 開診至第 "+speed.current+" 號的進度估算 · 平均約 "+showNumber.format(speed.average)+
       " 分鐘／號（約 "+showNumber.format(60/speed.average)+" 號／小時）";
   }
 
@@ -105,7 +100,7 @@
     const rooms = closed ? new Map() : currentRooms(Date.now());
     refreshRoomOptions(rooms);
     const latest = rooms.get(roomSelect.value);
-    const manualCurrent = numericInput("estimate-manual-current");
+    const manualCurrent = latest ? null : numericInput("estimate-manual-current");
     const current = manualCurrent ?? latest?.current ?? null;
     const waiting = manualCurrent === null ? latest?.waiting ?? null : numericInput("estimate-manual-waiting");
     const own = numericInput("estimate-own");
@@ -122,7 +117,7 @@
     }
 
     const samples = latest ? history.filter(sample => sample.room === latest.room && sample.at <= latest.at) : [];
-    const speed = recentSpeed(samples,latest);
+    const speed = sessionSpeed(current, manualCurrent !== null ? Date.now() : latest?.at);
     displaySpeed(speed,Boolean(latest));
     if (manualCurrent !== null) {
       status.textContent = "手動輸入 · 目前叫 "+manualCurrent+" 號"+
@@ -154,7 +149,7 @@
       const wait = remainingWait(own,current,waiting,speed?.average ?? standardMinutes);
       answer.textContent = "約 "+wait.min+"～"+wait.max+" 分鐘";
       detail.textContent = "依順序叫號估算 · 前方約 "+wait.ahead+" 位"+
-        (speed ? " · 採近期叫號速度" : " · 每位以 4 分鐘計");
+        (speed ? " · 採本診進度估算" : " · 每位以 4 分鐘計");
     }
   }
 
