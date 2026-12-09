@@ -2,6 +2,8 @@ name: 更新候診估算資料
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '*/5 0-13 * * *'
 
 permissions:
   contents: write
