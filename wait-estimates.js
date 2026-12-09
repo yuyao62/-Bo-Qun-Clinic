@@ -79,20 +79,21 @@
     if (!speed) {
       result.style.color = "";
       result.textContent = closed ? "本時段暫停估算"
-        : hasQueue ? "尚無有效門診進度" : "暫無即時叫號資料";
+        : hasQueue ? "尚無有效門診進度" : "目前進度確認中";
       detail.textContent = closed ? "" : hasQueue
         ? "門診開始且叫號大於零後即可估算。"
-        : "讀取原站門診序後立即計算，不需累積紀錄。";
+        : "尚未取得原站叫號資料，請以現場看板為準。";
       return;
     }
     const deviation = (speed.average / standardMinutes - 1) * 100;
     const magnitude = Math.abs(deviation);
-    const direction = deviation < 0 ? "快" : "慢";
-    const level = magnitude < 10 ? "正常" : magnitude < 20 ? "稍"+direction : magnitude < 30 ? "偏"+direction : "明顯偏"+direction;
-    result.textContent = level + (magnitude < 10 ? "（接近基準）" : " · 較基準"+direction+" "+showNumber.format(magnitude)+"%");
-    result.style.color = magnitude < 10 ? "#243aaf" : deviation < 0 ? "#18734b" : magnitude >= 30 ? "#b42318" : "#a05a10";
-    detail.textContent = "依 "+speed.start+" 開診至第 "+speed.current+" 號的進度估算 · 平均約 "+showNumber.format(speed.average)+
-      " 分鐘／號（約 "+showNumber.format(60/speed.average)+" 號／小時）";
+    const level = magnitude < 10 ? "看診進度正常"
+      : deviation < 0 ? (magnitude < 20 ? "看診進度略快" : magnitude < 30 ? "看診進度良好" : "看診進度順暢")
+      : (magnitude < 20 ? "候診時間略長" : magnitude < 30 ? "請耐心等候" : "候診時間較長，感謝您的耐心");
+    result.textContent = level;
+    result.style.color = magnitude < 10 ? "#243aaf" : deviation < 0 ? "#18734b" : "#94651c";
+    detail.textContent = "平均每號約 "+showNumber.format(speed.average)+" 分鐘（約 "+showNumber.format(60/speed.average)+" 號／小時）。"+
+      (deviation >= 10 ? "每位患者的診療需求不同，感謝您的耐心等候。" : "請留意現場叫號。");
   }
 
   function render() {
