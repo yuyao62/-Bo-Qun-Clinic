@@ -1,42 +1,28 @@
-name: 更新候診估算資料
-
+name: 測試展望候診連線
 on:
-  workflow_dispatch:
+  push:
+    branches: [test/live-queue-connectivity]
+    paths:
+      - '.github/workflows/update-wait-estimates.yml'
 
-permissions:
-  contents: write
-
-concurrency:
-  group: clinic-wait-estimates
-  cancel-in-progress: false
+permissions: {}
 
 jobs:
-  update:
-    runs-on: ubuntu-latest
-    timeout-minutes: 4
+  test-source:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v6
-      - name: 擷取公開候診資料
-        shell: bash
+      - shell: bash
         run: |
           set -euo pipefail
-          tmp="$(mktemp -d)"
-          data_ref="refs/heads/queue-data"
-          existing="$(git ls-remote origin "$data_ref")"
-          if [[ -n "$existing" ]]; then
-            git fetch --no-tags origin "$data_ref:refs/remotes/origin/queue-data"
-            git show origin/queue-data:wait-estimates.json > "$tmp/previous.json"
-          fi
-          python3 scripts/update_wait_estimates.py --previous "$tmp/previous.json" --output "$tmp/wait-estimates.json"
-          if [[ -n "$existing" ]]; then
-            git switch --create queue-data --no-track origin/queue-data
-          else
-            git switch --orphan queue-data
-          fi
-          cp "$tmp/wait-estimates.json" wait-estimates.json
-          git add wait-estimates.json
-          if git diff --cached --quiet; then
-            exit 0
-          fi
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m '更新候診估算資料'
-          git push origin "HEAD:$data_ref"
+          curl --fail --silent --show-error --connect-timeout 10 --max-time 18 \
+            -H 'Content-Type: application/x-www-form-urlencoded; charset=UTF-8' \
+            -H 'Referer: https://wroom.vision.com.tw/MainPage/ClinicInfo.aspx?CliID=QCpjCdqyOd8V%2buKpwwfjbg==' \
+            --data '{"PortalID":"JjYAqpRdgjE=","Vcode":"88173","ReqFmt":"LIST"}' \
+            'https://wroom.vision.com.tw/WServ/VWWL_Clinics.svc/GetWaitInfo' \
+            --output queue-check.json
+          python -c 'import json; data=json.load(open("queue-check.json",encoding="utf-8-sig")); assert data["Code"]=="0000" and isinstance(data["Infos"],list); print("Public queue connected. Rooms:",len(data["Infos"]))'
