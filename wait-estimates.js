@@ -12,8 +12,6 @@
   const roomSelect = get("estimate-room");
   const form = get("estimate-form");
   const historyUrl = form.dataset.historyUrl;
-  const manual = get("estimate-manual");
-  const ownInput = get("estimate-own");
   let history = [];
   let fetching = false;
   let published = false;
@@ -90,7 +88,8 @@
     const change = Math.round(Math.abs(delta));
     result.textContent = change === 0 ? "接近基準"
       : "較基準"+(delta < 0 ? "快" : "慢")+"約 "+change+" 分鐘";
-    detail.textContent = description+" · 平均約 "+showNumber.format(speed.average)+" 分鐘／號";
+    detail.textContent = description+" · 平均約 "+showNumber.format(speed.average)+
+      " 分鐘／號（約 "+showNumber.format(60/speed.average)+" 號／小時）";
   }
 
   function render() {
@@ -98,7 +97,7 @@
     const rooms = closed ? new Map() : currentRooms(Date.now());
     refreshRoomOptions(rooms);
     const latest = rooms.get(roomSelect.value);
-    const manualCurrent = manual.open ? numericInput("estimate-manual-current") : null;
+    const manualCurrent = numericInput("estimate-manual-current");
     const current = manualCurrent ?? latest?.current ?? null;
     const waiting = manualCurrent === null ? latest?.waiting ?? null : numericInput("estimate-manual-waiting");
     const old = manualCurrent === null ? null : numericInput("estimate-manual-previous");
@@ -118,7 +117,8 @@
 
     let speed = null;
     if (manualCurrent !== null) {
-      status.textContent = "手動輸入 · 目前叫 "+manualCurrent+" 號";
+      status.textContent = "手動輸入 · 目前叫 "+manualCurrent+" 號"+
+        (waiting === null ? "" : " · 等待 "+waiting+" 人");
       if (old !== null && elapsed !== null && manualCurrent-old >= 3) {
         speed = { advances: manualCurrent-old, elapsed, average: elapsed/(manualCurrent-old) };
       }
@@ -131,7 +131,7 @@
       displaySpeed(speed,"依近期叫號變化估算");
     } else {
       status.textContent = published ? "目前沒有近期叫號資料，可依看板手動輸入。"
-        : "可依上方候診看板手動輸入目前叫號。";
+        : "依上方候診看板輸入目前叫號和等待人數。";
       displaySpeed(null,"");
     }
 
@@ -182,7 +182,6 @@
   form.addEventListener("submit",event => { event.preventDefault(); render(); });
   form.addEventListener("input",render);
   roomSelect.addEventListener("change",render);
-  manual.addEventListener("toggle",render);
   get("refresh").addEventListener("click",load);
   window.addEventListener("clinic-schedule-updated",render);
   render();

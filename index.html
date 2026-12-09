@@ -94,8 +94,14 @@ header{height:auto;min-height:220.8px;padding:28px 0}
 .queue-estimate-form input,.queue-estimate-form select{font:inherit;font-size:16px;margin:4px 0 8px;padding:8px;width:100%;border:1px solid #c0cae3;border-radius:8px;background:#fff;color:var(--ink)}
 .queue-estimate-form details{margin-top:7px}
 .queue-estimate-form summary{font-size:13px;font-weight:700;color:#243aaf;cursor:pointer}
-.queue-estimate-manual{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;padding-top:7px}
-@media(max-width:640px){.queue-estimates{grid-template-columns:1fr;padding:14px;gap:10px}.queue-estimate-card{padding:12px}}
+.queue-estimate-inputs,.queue-estimate-manual{display:grid;gap:4px 10px}
+.queue-estimate-inputs{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px}
+.queue-estimate-manual{grid-template-columns:repeat(2,minmax(0,1fr));padding-top:7px}
+@media(max-width:640px){
+ .queue-estimates{grid-template-columns:1fr;padding:14px;gap:10px}
+ .queue-estimate-card{padding:12px}
+ .queue-estimate-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style>
 </head>
 <body>
@@ -112,7 +118,7 @@ header{height:auto;min-height:220.8px;padding:28px 0}
  <section class="queue-estimates" aria-label="叫號速度與候診時間估算">
   <div class="queue-estimate-card">
    <h3>叫號速度</h3>
-   <p class="queue-estimate-baseline">基準：每位 4 分鐘</p>
+   <p class="queue-estimate-baseline">基準：每位 4 分鐘，約 15 位／小時</p>
    <p id="estimate-speed" class="queue-estimate-result">叫號紀錄不足</p>
    <p id="estimate-speed-detail" class="queue-estimate-small"></p>
   </div>
@@ -120,21 +126,24 @@ header{height:auto;min-height:220.8px;padding:28px 0}
    <h3>預估還要等多久</h3>
    <form class="queue-estimate-form" id="estimate-form">
     <label id="estimate-room-label" hidden>診間<select id="estimate-room"></select></label>
-    <label>已報到的掛號號碼<input id="estimate-own" type="number" inputmode="numeric" min="1" max="999999" step="1" placeholder="例如 24" autocomplete="off"></label>
-    <p id="estimate-answer" class="queue-estimate-result" role="status">請輸入掛號號碼</p>
+    <div class="queue-estimate-inputs">
+     <label>目前叫號（看板門診序）<input id="estimate-manual-current" type="number" inputmode="numeric" min="1" max="999999" step="1" placeholder="例如 17"></label>
+     <label>已報到的掛號號碼<input id="estimate-own" type="number" inputmode="numeric" min="1" max="999999" step="1" placeholder="例如 19" autocomplete="off"></label>
+     <label>目前等待人數（選填）<input id="estimate-manual-waiting" type="number" inputmode="numeric" min="0" max="999999" step="1" placeholder="例如 2"></label>
+    </div>
+    <p id="estimate-answer" class="queue-estimate-result" role="status">請輸入目前叫號和掛號號碼</p>
     <p id="estimate-answer-detail" class="queue-estimate-small"></p>
     <details id="estimate-manual">
-     <summary>依候診看板手動估算</summary>
+     <summary>估算這一診的叫號速度</summary>
+     <p class="queue-estimate-small">請記錄同一位醫師、同一診間、同一時段的兩次叫號。叫號至少前進 3 個號碼。</p>
      <div class="queue-estimate-manual">
-      <label>目前叫號<input id="estimate-manual-current" type="number" inputmode="numeric" min="1" max="999999" step="1" placeholder="例如 20"></label>
-      <label>目前等待人數（選填）<input id="estimate-manual-waiting" type="number" inputmode="numeric" min="0" max="999999" step="1"></label>
       <label>前一次記下的叫號（選填）<input id="estimate-manual-previous" type="number" inputmode="numeric" min="1" max="999999" step="1"></label>
       <label>兩次叫號相隔分鐘（選填）<input id="estimate-manual-minutes" type="number" inputmode="decimal" min="1" max="60" step="any"></label>
      </div>
     </details>
    </form>
   </div>
-  <p class="queue-estimate-source" id="estimate-source">自動候診資料讀取中。</p>
+  <p class="queue-estimate-source" id="estimate-source">依上方候診看板輸入目前叫號和等待人數。</p>
   <p class="queue-estimate-disclaimer">預估僅供參考，實際等候時間以現場看診及叫號情況為主。</p>
  </section>
 </section>
@@ -264,7 +273,7 @@ renderRoster();setInterval(renderRoster,30000);refreshNotices();setInterval(refr
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderRoster()});
 document.getElementById('refresh').addEventListener('click',()=>{frame.src=FRAME_URL;});
 </script>
-<script src="wait-estimates.js?v=2" defer></script>
+<script src="wait-estimates.js?v=3" defer></script>
 </body>
 </html>
 
