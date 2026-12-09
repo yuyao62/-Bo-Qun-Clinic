@@ -51,7 +51,7 @@
   function currentRooms(now) {
     const rooms = new Map();
     for (const sample of history) {
-      if (sample.at <= now+minute) rooms.set(sample.room,sample);
+      if (sample.at <= now+minute && (typeof getSchedule !== "function" || getSchedule(new Date(sample.at)).session === getSchedule(new Date(now)).session)) rooms.set(sample.room,sample);
     }
     return new Map([...rooms].filter(([,sample]) => now-sample.at <= staleAfter));
   }
@@ -96,7 +96,7 @@
   }
 
   function render() {
-    const closed = typeof getSchedule === "function" && getSchedule().specialClosed;
+    const closed = typeof getSchedule === "function" && getSchedule().closed;
     const rooms = closed ? new Map() : currentRooms(Date.now());
     refreshRoomOptions(rooms);
     const latest = rooms.get(roomSelect.value);
@@ -109,14 +109,13 @@
     const detail = get("estimate-answer-detail");
 
     if (closed) {
-      status.textContent = "本時段公告休診。";
+      status.textContent = "目前非表定門診或休診。";
       displaySpeed(null,false,true);
       answer.textContent = "本時段暫停估算";
       detail.textContent = "";
       return;
     }
 
-    const samples = latest ? history.filter(sample => sample.room === latest.room && sample.at <= latest.at) : [];
     const speed = sessionSpeed(current, manualCurrent !== null ? Date.now() : latest?.at);
     displaySpeed(speed,Boolean(latest));
     if (manualCurrent !== null) {
@@ -159,6 +158,26 @@
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(),8000);
     try {
+      try {
+        const live = await fetch("https://wroom.vision.com.tw/WServ/VWWL_Clinics.svc/GetWaitInfo", {
+          method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded; charset=UTF-8"},
+          body:JSON.stringify({PortalID:"JjYAqpRdgjE=",Vcode:"88173",ReqFmt:"LIST"}),
+          credentials:"omit", signal:AbortSignal.timeout(5000)
+        });
+        if (!live.ok) throw Error("source unavailable");
+        const data = await live.json();
+        if (data.Code !== "0000" || !Array.isArray(data.Infos)) throw Error("invalid source");
+        history = parseSamples({samples:data.Infos.flatMap(row=>{
+          const current = String(row.RTime).trim();
+          const stamp = String(row.MTime).match(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/);
+          if (!/^\d{1,6}$/.test(current) || !stamp) return [];
+          return [{room:String(row.RName),period:String(row.WSect),current:Number(current),
+            waiting:/^\d+$/.test(String(row.WRecs)) ? Number(row.WRecs):null,
+            at:stamp[0].replace(" ","T")+"+08:00"}];
+        })});
+        published = true;
+        return;
+      } catch { /* use scheduled public feed if cross-origin request is blocked */ }
       const response = await fetch(historyUrl+"?minute="+Math.floor(Date.now()/minute), {
         cache: "no-store", credentials: "omit", signal: controller.signal
       });
