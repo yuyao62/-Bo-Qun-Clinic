@@ -114,9 +114,9 @@ header{height:auto;min-height:220.8px;padding:28px 0}
  <div class="dashboard-bottom"><div class="time"><p>門診序＝目前看診號碼・等待＝候診人數</p><p>數字由原站約每 60 秒更新</p></div><button class="refresh" id="refresh" type="button">↻ 重新載入原站</button></div>
  <section class="queue-estimates" aria-label="叫號速度與候診時間估算">
   <div class="queue-estimate-card">
-   <h3>叫號速度</h3>
+   <h3>目前看診進度</h3>
    <p class="queue-estimate-baseline">基準：每位 4 分鐘，約 15 位／小時</p>
-   <p id="estimate-speed" class="queue-estimate-result" role="status">暫無即時叫號資料</p>
+   <p id="estimate-speed" class="queue-estimate-result" role="status">目前進度確認中</p>
    <p id="estimate-speed-detail" class="queue-estimate-small">依開診時間與目前門診序估算（假設每診從 1 號起算）。</p>
   </div>
   <div class="queue-estimate-card">
@@ -262,7 +262,7 @@ renderRoster();setInterval(renderRoster,30000);refreshNotices();setInterval(refr
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderRoster()});
 document.getElementById('refresh').addEventListener('click',()=>{frame.src=FRAME_URL;});
 </script>
-<script src="wait-estimates.js?v=7" defer></script>
+<script src="wait-estimates.js?v=8" defer></script>
 </body>
 </html>
 
