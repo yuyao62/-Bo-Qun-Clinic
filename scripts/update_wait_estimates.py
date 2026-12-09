@@ -3,6 +3,7 @@
 import argparse
 import json
 from datetime import datetime, timedelta
+from hashlib import sha256
 from pathlib import Path
 
 from fetch_queue import TAIPEI, fetch
@@ -38,8 +39,11 @@ def update_history(previous, queue, now):
         stamp = datetime.fromisoformat(room["source_updated_at"])
         if not now - HISTORY_WINDOW <= stamp <= now + timedelta(minutes=1):
             continue
+        doctor = room.get("doctor", "").strip()
+        session = json.dumps([stamp.date().isoformat(), room["room"], room["period"], doctor])
         sample = {
             "room": room["room"],
+            "session": sha256(session.encode("utf-8")).hexdigest()[:24] if doctor else None,
             "period": room["period"],
             "at": stamp.isoformat(),
             "current": room["current_number"],

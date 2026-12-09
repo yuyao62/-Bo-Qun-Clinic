@@ -92,9 +92,8 @@ header{height:auto;min-height:220.8px;padding:28px 0}
 .queue-estimate-card label{font-size:13px;font-weight:700}
 .queue-estimate-form [hidden]{display:none}
 .queue-estimate-card input,.queue-estimate-card select{font:inherit;font-size:16px;margin:4px 0 8px;padding:8px;width:100%;border:1px solid #c0cae3;border-radius:8px;background:#fff;color:var(--ink)}
-.queue-estimate-inputs,.queue-estimate-manual{display:grid;gap:4px 10px}
+.queue-estimate-inputs{display:grid;gap:4px 10px}
 .queue-estimate-inputs{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px}
-.queue-estimate-manual{grid-template-columns:repeat(2,minmax(0,1fr));padding-top:7px}
 @media(max-width:640px){
  .queue-estimates{grid-template-columns:1fr;padding:14px;gap:10px}
  .queue-estimate-card{padding:12px}
@@ -117,13 +116,8 @@ header{height:auto;min-height:220.8px;padding:28px 0}
   <div class="queue-estimate-card">
    <h3>叫號速度</h3>
    <p class="queue-estimate-baseline">基準：每位 4 分鐘，約 15 位／小時</p>
-   <div id="estimate-speed-inputs" class="queue-estimate-manual">
-    <label>前一次叫號<input id="estimate-manual-previous" type="number" inputmode="numeric" min="1" max="999999" step="1" placeholder="例如 15"></label>
-    <label>相隔分鐘<input id="estimate-manual-minutes" type="number" inputmode="decimal" min="1" max="60" step="any" placeholder="例如 25"></label>
-   </div>
-   <p class="queue-estimate-small">請記錄同一位醫師、同一診間、同一時段的兩次叫號。</p>
-   <p id="estimate-speed" class="queue-estimate-result" role="status">尚無速度估算</p>
-   <p id="estimate-speed-detail" class="queue-estimate-small">請在候診區填入目前叫號。</p>
+   <p id="estimate-speed" class="queue-estimate-result" role="status">暫無即時叫號資料</p>
+   <p id="estimate-speed-detail" class="queue-estimate-small">取得即時叫號紀錄後，會自動估算速度。</p>
   </div>
   <div class="queue-estimate-card">
    <h3>預估還要等多久</h3>
@@ -268,7 +262,7 @@ renderRoster();setInterval(renderRoster,30000);refreshNotices();setInterval(refr
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderRoster()});
 document.getElementById('refresh').addEventListener('click',()=>{frame.src=FRAME_URL;});
 </script>
-<script src="wait-estimates.js?v=4" defer></script>
+<script src="wait-estimates.js?v=5" defer></script>
 </body>
 </html>
 

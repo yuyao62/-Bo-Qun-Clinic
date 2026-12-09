@@ -24,17 +24,19 @@
           !item.room || typeof item.period !== "string" || !item.period ||
           !Number.isInteger(item.current) || item.current < 1 || item.current > 999999) return [];
       const waiting = Number.isInteger(item.waiting) && item.waiting >= 0 ? item.waiting : null;
-      return [{ room: item.room, period: item.period, at, current: item.current, waiting }];
+      const session = typeof item.session === "string" && /^[a-f0-9]{24}$/.test(item.session)
+        ? item.session : null;
+      return [{ room: item.room, period: item.period, session, at, current: item.current, waiting }];
     }).sort((a,b) => a.at-b.at);
   }
 
   function recentSpeed(samples, latest) {
-    if (!latest || !(latest.waiting > 0)) return null;
+    if (!latest?.session || !(latest.waiting > 0)) return null;
     let next = latest;
     let earliest = latest;
     for (let i=samples.length-2; i>=0; i--) {
       const sample = samples[i];
-      if (sample.period !== latest.period || !(sample.waiting > 0) ||
+      if (sample.period !== latest.period || sample.session !== latest.session || !(sample.waiting > 0) ||
           latest.at-sample.at > 30*minute || next.at-sample.at > 12*minute ||
           next.at <= sample.at || next.current < sample.current) break;
       earliest = next = sample;
@@ -76,19 +78,22 @@
       ? input.valueAsNumber : null;
   }
 
-  function displaySpeed(speed, description, hint) {
+  function displaySpeed(speed, hasQueue, closed=false) {
     const result = get("estimate-speed");
     const detail = get("estimate-speed-detail");
     if (!speed) {
-      result.textContent = "尚無速度估算";
-      detail.textContent = hint;
+      result.textContent = closed ? "本時段暫停估算"
+        : hasQueue ? "累積叫號紀錄中" : "暫無即時叫號資料";
+      detail.textContent = closed ? "" : hasQueue
+        ? "同一診間、同一位醫師有足夠的近期叫號紀錄後，會自動顯示。"
+        : "取得即時叫號紀錄後，會自動估算速度。";
       return;
     }
     const delta = speed.elapsed - speed.advances*standardMinutes;
     const change = Math.round(Math.abs(delta));
     result.textContent = change === 0 ? "接近基準"
       : "較基準"+(delta < 0 ? "快" : "慢")+"約 "+change+" 分鐘";
-    detail.textContent = description+" · 平均約 "+showNumber.format(speed.average)+
+    detail.textContent = "依近期叫號紀錄估算 · 平均約 "+showNumber.format(speed.average)+
       " 分鐘／號（約 "+showNumber.format(60/speed.average)+" 號／小時）";
   }
 
@@ -100,42 +105,31 @@
     const manualCurrent = numericInput("estimate-manual-current");
     const current = manualCurrent ?? latest?.current ?? null;
     const waiting = manualCurrent === null ? latest?.waiting ?? null : numericInput("estimate-manual-waiting");
-    const old = manualCurrent === null ? null : numericInput("estimate-manual-previous");
-    const elapsed = manualCurrent === null ? null : numericInput("estimate-manual-minutes");
     const own = numericInput("estimate-own");
-    const speedHint = current === null ? "請在候診區填入目前叫號。"
-      : old === null || elapsed === null ? "請填入前一次叫號及相隔分鐘。"
-      : "目前叫號須大於前一次叫號。";
     const status = get("estimate-source");
     const answer = get("estimate-answer");
     const detail = get("estimate-answer-detail");
 
     if (closed) {
       status.textContent = "本時段公告休診。";
-      displaySpeed(null,"","本時段暫停估算。");
+      displaySpeed(null,false,true);
       answer.textContent = "本時段暫停估算";
       detail.textContent = "";
       return;
     }
 
-    let speed = null;
+    const samples = latest ? history.filter(sample => sample.room === latest.room && sample.at <= latest.at) : [];
+    const speed = recentSpeed(samples,latest);
+    displaySpeed(speed,Boolean(latest));
     if (manualCurrent !== null) {
       status.textContent = "手動輸入 · 目前叫 "+manualCurrent+" 號"+
         (waiting === null ? "" : " · 等待 "+waiting+" 人");
-      if (old !== null && elapsed !== null && manualCurrent > old) {
-        speed = { advances: manualCurrent-old, elapsed, average: elapsed/(manualCurrent-old) };
-      }
-      displaySpeed(speed,"依兩次叫號估算",speedHint);
     } else if (latest) {
-      const samples = history.filter(sample => sample.room === latest.room && sample.at <= latest.at);
-      speed = recentSpeed(samples,latest);
       status.textContent = "原站 "+showTime.format(latest.at)+" 更新 · "+latest.room+" · 目前叫 "+current+" 號"+
         (waiting === null ? "" : " · 等待 "+waiting+" 人");
-      displaySpeed(speed,"依近期叫號變化估算","近期叫號紀錄不足。");
     } else {
       status.textContent = published ? "目前沒有近期叫號資料，可依看板手動輸入。"
         : "依上方候診看板輸入目前叫號和等待人數。";
-      displaySpeed(null,"",speedHint);
     }
 
     if (own === null) {
@@ -184,7 +178,6 @@
 
   form.addEventListener("submit",event => { event.preventDefault(); render(); });
   form.addEventListener("input",render);
-  get("estimate-speed-inputs").addEventListener("input",render);
   roomSelect.addEventListener("change",render);
   get("refresh").addEventListener("click",load);
   window.addEventListener("clinic-schedule-updated",render);
