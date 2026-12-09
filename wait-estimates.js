@@ -76,6 +76,9 @@
   function displaySpeed(speed, hasQueue, closed=false) {
     const result = get("estimate-speed");
     const detail = get("estimate-speed-detail");
+    const average = get("estimate-speed-average");
+    average.hidden = !speed;
+    average.textContent = speed ? "平均每號約 "+showNumber.format(speed.average)+" 分鐘" : "";
     if (!speed) {
       result.style.color = "";
       result.textContent = closed ? "本時段暫停估算"
@@ -89,11 +92,10 @@
     const magnitude = Math.abs(deviation);
     const level = magnitude < 10 ? "看診進度正常"
       : deviation < 0 ? (magnitude < 20 ? "看診進度略快" : magnitude < 30 ? "看診進度良好" : "看診進度順暢")
-      : (magnitude < 20 ? "候診時間略長" : magnitude < 30 ? "請耐心等候" : "候診時間較長，感謝您的耐心");
+      : (magnitude < 20 ? "候診時間略長" : magnitude < 30 ? "請耐心等候" : "候診時間較長");
     result.textContent = level;
     result.style.color = magnitude < 10 ? "#243aaf" : deviation < 0 ? "#18734b" : "#94651c";
-    detail.textContent = "平均每號約 "+showNumber.format(speed.average)+" 分鐘（約 "+showNumber.format(60/speed.average)+" 號／小時）。"+
-      (deviation >= 10 ? "每位患者的診療需求不同，感謝您的耐心等候。" : "請留意現場叫號。");
+    detail.textContent = "感謝您的耐心等候。每位患者的診療需求不同，醫師會依個別病況提供適切的照護。";
   }
 
   function render() {
