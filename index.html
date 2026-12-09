@@ -117,7 +117,9 @@ header{height:auto;min-height:220.8px;padding:28px 0}
    <h3>目前看診進度</h3>
    <p class="queue-estimate-baseline">基準：每位 4 分鐘，約 15 位／小時</p>
    <p id="estimate-speed" class="queue-estimate-result" role="status">目前進度確認中</p>
+   <p id="estimate-speed-average" class="queue-estimate-result" hidden style="font-size:clamp(24px,4vw,32px);margin:12px 0;color:#243aaf"></p>
    <p id="estimate-speed-detail" class="queue-estimate-small">依開診時間與目前門診序估算（假設每診從 1 號起算）。</p>
+   <p class="queue-estimate-small">實際叫號進度以診所現場為準。</p>
   </div>
   <div class="queue-estimate-card">
    <h3>預估還要等多久</h3>
@@ -262,7 +264,7 @@ renderRoster();setInterval(renderRoster,30000);refreshNotices();setInterval(refr
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderRoster()});
 document.getElementById('refresh').addEventListener('click',()=>{frame.src=FRAME_URL;});
 </script>
-<script src="wait-estimates.js?v=8" defer></script>
+<script src="wait-estimates.js?v=9" defer></script>
 </body>
 </html>
 
