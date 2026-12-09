@@ -82,6 +82,7 @@
     const result = get("estimate-speed");
     const detail = get("estimate-speed-detail");
     if (!speed) {
+      result.style.color = "";
       result.textContent = closed ? "本時段暫停估算"
         : hasQueue ? "累積叫號紀錄中" : "暫無即時叫號資料";
       detail.textContent = closed ? "" : hasQueue
@@ -89,10 +90,12 @@
         : "取得即時叫號紀錄後，會自動估算速度。";
       return;
     }
-    const delta = speed.elapsed - speed.advances*standardMinutes;
-    const change = Math.round(Math.abs(delta));
-    result.textContent = change === 0 ? "接近基準"
-      : "較基準"+(delta < 0 ? "快" : "慢")+"約 "+change+" 分鐘";
+    const deviation = (speed.average / standardMinutes - 1) * 100;
+    const magnitude = Math.abs(deviation);
+    const direction = deviation < 0 ? "快" : "慢";
+    const level = magnitude < 10 ? "正常" : magnitude < 20 ? "稍"+direction : magnitude < 30 ? "偏"+direction : "明顯偏"+direction;
+    result.textContent = level + (magnitude < 10 ? "（接近基準）" : " · 較基準"+direction+" "+showNumber.format(magnitude)+"%");
+    result.style.color = magnitude < 10 ? "#243aaf" : deviation < 0 ? "#18734b" : magnitude >= 30 ? "#b42318" : "#a05a10";
     detail.textContent = "依近期叫號紀錄估算 · 平均約 "+showNumber.format(speed.average)+
       " 分鐘／號（約 "+showNumber.format(60/speed.average)+" 號／小時）";
   }
