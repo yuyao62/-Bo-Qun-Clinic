@@ -1,11 +1,19 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>博群診所｜完診統計</title><style>body{font:16px system-ui;background:#f4f6fa;color:#243052;margin:0}main{max-width:1000px;margin:24px auto;padding:16px}section{background:white;border:1px solid #dce3ef;border-radius:12px;padding:18px;margin:16px 0}input,button,select{font:inherit;padding:9px;border:1px solid #bdc9db;border-radius:7px;margin:4px}button{background:#245b78;color:white;cursor:pointer}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left}svg{width:100%;height:auto}.auto-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}.metric{background:#f4f6fa;border-radius:10px;padding:12px;min-width:0}.metric span{display:block;font-size:13px;color:#65738b}.metric strong{display:block;font-size:22px;overflow-wrap:anywhere;margin-top:5px}.muted{font-size:14px;color:#65738b;line-height:1.65}details{margin-top:14px}summary{cursor:pointer;color:#245b78;font-weight:600}a.action{display:inline-block;background:#245b78;color:white;padding:10px 14px;border-radius:8px;text-decoration:none}@media(max-width:640px){.auto-grid{grid-template-columns:repeat(2,minmax(0,1fr))}main{margin:8px auto}section{padding:13px}input,select{max-width:100%;box-sizing:border-box}} [hidden]{display:none!important}</style><main><a href="index.html">← 返回診所首頁</a><h1>博群診所｜完診統計</h1><section><strong>診所雲端同步</strong> <span id="status" role="status">請登入</span><form id="login"><input id="pw" type="password" placeholder="診所共用密碼" autocomplete="current-password" required><button>登入</button></form><button id="logout" hidden>登出</button></section><div id="panel" hidden><section><h2>自動看診紀錄</h2><p id="live-status" role="status">等待首頁 OCR 自動同步</p><div class="auto-grid"><div class="metric"><span>診次</span><strong id="live-session">—</strong></div><div class="metric"><span>排班醫師</span><strong id="live-doctor">—</strong></div><div class="metric"><span>門診序</span><strong id="live-number">—</strong></div><div class="metric"><span>候診人數</span><strong id="live-waiting">—</strong></div></div><p class="muted" id="live-time"></p><p class="muted">只需登入一次，並讓一台診所電腦保持首頁 OCR 運作，即可依排班與看板自動記錄。統計每 30 秒更新；診次內及診次後均可查看，不必手動按完診。多位醫師同診時按排班合併記錄。</p><details><summary>手動補登／標記完診（選用）</summary><form id="save"><select id="session"><option>早診</option><option>午診</option><option>晚診</option></select><input id="doctor" placeholder="醫師" required><input id="number" type="number" min="0" placeholder="目前號碼" required><input id="waiting" type="number" min="0" placeholder="候診人數" required><select id="state"><option>看診中</option><option>完診</option></select><button>儲存紀錄</button></form><p class="muted">僅用於臨時班表異動或補登；0 位候診不代表已完診。</p></details></section><section><h2>歷史統計與叫號速度</h2><input id="date" type="date"><select id="filter"><option value="">全部診次</option><option>早診</option><option>午診</option><option>晚診</option></select><button id="refresh">更新</button><p id="summary"></p><p id="chart-note" class="muted">依同一診次、醫師的連續叫號估算。跳號、缺席或暫停可能影響結果。</p><svg id="chart" viewBox="0 0 640 240" role="img" aria-label="每號平均分鐘曲線"></svg><div style="overflow:auto"><table><thead><tr><th>時間</th><th>診次</th><th>醫師</th><th>號碼</th><th>等待</th><th>狀態</th></tr></thead><tbody id="rows"></tbody></table></div></section></div></main><script src="clinic-staff-sync.js?v=1"></script><script>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>博群診所｜完診統計</title><style>body{font:16px system-ui;background:#f4f6fa;color:#243052;margin:0}main{max-width:1000px;margin:24px auto;padding:16px}section{background:white;border:1px solid #dce3ef;border-radius:12px;padding:18px;margin:16px 0}input,button,select{font:inherit;padding:9px;border:1px solid #bdc9db;border-radius:7px;margin:4px}button{background:#245b78;color:white;cursor:pointer}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #ddd;text-align:left}svg{width:100%;height:auto}.chart-scroll{overflow-x:auto;margin:18px 0 4px}.chart-scroll svg{display:block;min-width:540px}.stat-badges{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}.stat-badges span{background:#e7f1ed;color:#246454;border-radius:8px;padding:8px 12px;font-size:14px}.interval-table th,.interval-table td{white-space:nowrap}.gap-row td{color:#986218}.detail-title{font-size:18px;margin:24px 0 8px}.chart-empty{padding:28px 16px;background:#f5f7fa;color:#65738b;border-radius:10px;text-align:center}.auto-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}.metric{background:#f4f6fa;border-radius:10px;padding:12px;min-width:0}.metric span{display:block;font-size:13px;color:#65738b}.metric strong{display:block;font-size:22px;overflow-wrap:anywhere;margin-top:5px}.muted{font-size:14px;color:#65738b;line-height:1.65}details{margin-top:14px}summary{cursor:pointer;color:#245b78;font-weight:600}a.action{display:inline-block;background:#245b78;color:white;padding:10px 14px;border-radius:8px;text-decoration:none}@media(max-width:640px){.auto-grid{grid-template-columns:repeat(2,minmax(0,1fr))}main{margin:8px auto}section{padding:13px}input,select{max-width:100%;box-sizing:border-box}} [hidden]{display:none!important}</style><main><a href="index.html">← 返回診所首頁</a><h1>博群診所｜完診統計</h1><section><strong>診所雲端同步</strong> <span id="status" role="status">請登入</span><form id="login"><input id="pw" type="password" placeholder="診所共用密碼" autocomplete="current-password" required><button>登入</button></form><button id="logout" hidden>登出</button></section><div id="panel" hidden><section><h2>自動看診紀錄</h2><p id="live-status" role="status">等待首頁 OCR 自動同步</p><div class="auto-grid"><div class="metric"><span>診次</span><strong id="live-session">—</strong></div><div class="metric"><span>排班醫師</span><strong id="live-doctor">—</strong></div><div class="metric"><span>門診序</span><strong id="live-number">—</strong></div><div class="metric"><span>候診人數</span><strong id="live-waiting">—</strong></div></div><p class="muted" id="live-time"></p><p class="muted">只需登入一次，並讓一台診所電腦保持首頁 OCR 運作，即可依排班與看板自動記錄。統計每 30 秒更新；診次內及診次後均可查看，不必手動按完診。多位醫師同診時按排班合併記錄。</p><details><summary>手動補登／標記完診（選用）</summary><form id="save"><select id="session"><option>早診</option><option>午診</option><option>晚診</option></select><input id="doctor" placeholder="醫師" required><input id="number" type="number" min="0" placeholder="目前號碼" required><input id="waiting" type="number" min="0" placeholder="候診人數" required><select id="state"><option>看診中</option><option>完診</option></select><button>儲存紀錄</button></form><p class="muted">僅用於臨時班表異動或補登；0 位候診不代表已完診。</p></details></section><section><h2>歷史統計與叫號速度</h2><input id="date" type="date"><select id="filter"><option value="">全部診次</option><option>早診</option><option>午診</option><option>晚診</option></select><button id="refresh">更新</button><p id="summary"></p><div id="pace-badges" class="stat-badges"></div><div class="chart-scroll"><svg id="chart" viewBox="0 0 900 310" role="img" aria-label="逐號看診時間折線圖"></svg></div><p id="chart-empty" class="chart-empty" hidden></p><p id="chart-note" class="muted">綠色圓點為連續叫號間隔；橘色空心點為跳號區間平均。虛線為 3.5 分鐘基準。叫號間隔是看診時間的估計，並非精確診療時間。尚未叫下一號時無法計算。</p><h3 class="detail-title">每號叫號間隔明細</h3><div style="overflow:auto"><table class="interval-table"><thead><tr><th>日期／診次</th><th>醫師</th><th>號碼</th><th>開始時間</th><th>下一次叫號</th><th>估計時間</th></tr></thead><tbody id="intervals"></tbody></table></div><details><summary>原始 OCR 雲端紀錄</summary><div style="overflow:auto"><table><thead><tr><th>時間</th><th>診次</th><th>醫師</th><th>號碼</th><th>等待</th><th>狀態</th></tr></thead><tbody id="rows"></tbody></table></div></details></section></div></main><script src="clinic-staff-sync.js?v=1"></script><script>
 
 const C=window.clinicStaff,key=C.key,$=id=>document.getElementById(id),api=C.api;
 let records=[],loading=false,verified=false,version=0;
 function view(on){$('panel').hidden=!on;$('login').hidden=on;$('logout').hidden=!on}
 function stamp(v){
-  const t=String(v||'').trim(),m=t.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/);
-  return m?Date.parse(m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0')+'T'+m[4].padStart(2,'0')+':'+m[5]+':'+(m[6]||'00')+'+08:00'):Date.parse(t);
+  if(typeof v==='number'&&Number.isFinite(v))return v>1e11?v:NaN;
+  const t=String(v||'').trim();
+  const m=t.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})[ T\s]+(?:(上午|下午|AM|PM)\s*)?(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(上午|下午|AM|PM))?$/i);
+  if(m){
+    let hr=Number(m[5]);const ap=(m[4]||m[8]||'').toUpperCase();
+    if(ap){if(hr<1||hr>12)return NaN;hr=hr%12+((ap==='下午'||ap==='PM')?12:0);}
+    if(hr>23||Number(m[6])>59||Number(m[7]||0)>59)return NaN;
+    return Date.parse(m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0')+'T'+String(hr).padStart(2,'0')+':'+m[6]+':'+(m[7]||'00')+'+08:00');
+  }
+  return Date.parse(t);
 }
 function live(){
   const today=C.date(), current=records.filter(r=>r[1]===today).at(-1);
@@ -27,32 +35,54 @@ function render(){
   $('rows').replaceChildren();
   for(const r of data.slice().reverse()){const tr=document.createElement('tr');for(const v of [r[0],...r.slice(2,7)]){const td=document.createElement('td');td.textContent=v;tr.append(td)}$('rows').append(tr)}
   const groups=new Map();for(const r of data){const k=[r[1],r[2],r[3]].join('|');if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);}
-  const lines=[];let totalM=0,totalN=0;
+  const lines=[],pending=[];let totalM=0,totalN=0,invalid=0;
   for(const rows of groups.values()){
     let prev=null,pts=[];
     for(const r of rows){
-      const n=Number(r[4]),t=stamp(r[0]); if(!Number.isFinite(n)||!Number.isFinite(t)||n<=0)continue;
-      if(!prev||n<prev.n){if(pts.length)lines.push(pts);pts=[];prev={n,t};continue;}
-      if(n===prev.n)continue; // candidate waiting changes cannot reset the call start
+      const n=Number(r[4]),t=stamp(r[0]);if(!Number.isInteger(n)||n<=0||!Number.isFinite(t)){invalid++;continue;}
+      if(r[6]==='完診'){if(pts.length)lines.push(pts);pts=[];prev=null;continue;}
+      if(!prev||n<prev.n){if(pts.length)lines.push(pts);pts=[];prev={n,t,r};continue;}
+      if(n===prev.n)continue;
       const delta=n-prev.n,elapsed=(t-prev.t)/60000;
-      if(elapsed>0){pts.push({v:elapsed/delta,t,n});totalM+=elapsed;totalN+=delta;}
-      prev={n,t};
+      if(elapsed>0){pts.push({v:elapsed/delta,total:elapsed,t,start:prev.t,n:prev.n,next:n,delta,date:r[1],session:r[2],doctor:r[3]});totalM+=elapsed;totalN+=delta;}
+      prev={n,t,r};
     }
     if(pts.length)lines.push(pts);
+    if(prev)pending.push({n:prev.n,start:prev.t,date:prev.r[1],session:prev.r[2],doctor:prev.r[3]});
   }
-  const speeds=lines.flat();
-  $('summary').textContent='紀錄 '+data.length+' 筆｜完診標記 '+data.filter(r=>r[6]==='完診').length+' 筆｜'+(totalN?'區間平均 '+(totalM/totalN).toFixed(1)+' 分鐘／號':'等待至少兩次不同叫號的紀錄');
-  const svg=$('chart');svg.replaceChildren();svg.hidden=!speeds.length;if(!speeds.length)return;
-  const max=Math.max(3.5,...speeds.map(p=>p.v))*1.2;
-  const add=(tag,attrs,txt)=>{const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)el.setAttribute(k,attrs[k]);if(txt)el.textContent=txt;svg.append(el);return el};
-  const y=v=>210-v/max*175;
-  add('line',{x1:35,x2:620,y1:y(3.5),y2:y(3.5),stroke:'#999','stroke-dasharray':'5 5'});
-  add('text',{x:35,y:y(3.5)-5,fill:'#555','font-size':12},'基準 3.5 分／號');
-  let i=0;for(const line of lines){const pts=line.map(p=>[35+(i++)*585/Math.max(1,speeds.length-1),y(p.v),p]);
-    add('polyline',{points:pts.map(p=>p.slice(0,2).join(',')).join(' '),fill:'none',stroke:'#245b78','stroke-width':3});
-    for(const p of pts){const dot=add('circle',{cx:p[0],cy:p[1],r:4,fill:'#245b78'});const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=new Date(p[2].t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})+'／'+p[2].n+' 號：'+p[2].v.toFixed(1)+' 分鐘／號';dot.append(title);}
+  const speeds=lines.flat(), singles=speeds.filter(p=>p.delta===1), gaps=speeds.length-singles.length;
+  const fmtTime=t=>new Date(t).toLocaleTimeString('zh-TW',{timeZone:'Asia/Taipei',hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const fmtDuration=v=>{const seconds=Math.round(v*60);return Math.floor(seconds/60)+' 分 '+String(seconds%60).padStart(2,'0')+' 秒';};
+  $('summary').textContent='原始紀錄 '+data.length+' 筆｜有效叫號區間 '+speeds.length+' 筆'+(invalid?'｜無法解析 '+invalid+' 筆':'');
+  $('pace-badges').replaceChildren();for(const label of ['逐號紀錄 '+singles.length+' 筆','區間平均 '+(totalN?(totalM/totalN).toFixed(1)+' 分／號':'—'),'最短 '+(singles.length?Math.min(...singles.map(p=>p.v)).toFixed(1)+' 分':'—'),'最長 '+(singles.length?Math.max(...singles.map(p=>p.v)).toFixed(1)+' 分':'—'),'跳號區間 '+gaps+' 筆']){const el=document.createElement('span');el.textContent=label;$('pace-badges').append(el);}
+  const intervals=$('intervals');intervals.replaceChildren();
+  const row=(vals,gap=false)=>{const tr=document.createElement('tr');if(gap)tr.className='gap-row';for(const val of vals){const td=document.createElement('td');td.textContent=val;tr.append(td)}intervals.append(tr);};
+  const entries=[...speeds,...pending.map(p=>({...p,unfinished:true}))].sort((a,b)=>b.start-a.start);
+  for(const p of entries){
+    row([p.date+' '+p.session,p.doctor,p.unfinished?String(p.n):p.delta===1?p.n+' → '+p.next:p.n+' → '+p.next+'（跳號）',fmtTime(p.start),p.unfinished?'—':fmtTime(p.t),p.unfinished?'缺少下一次叫號':p.delta===1?fmtDuration(p.v):'區間 '+fmtDuration(p.total)+'；平均 '+fmtDuration(p.v)+'／號'],p.delta>1);
   }
-  add('text',{x:35,y:232,fill:'#555','font-size':12},'依各診次叫號順序排列');
+  if(!entries.length)row(['—','—','—','—','—','尚無可用紀錄']);
+  const svg=$('chart');svg.replaceChildren();svg.hidden=!speeds.length;$('chart-empty').hidden=!!speeds.length;
+  $('chart-empty').textContent=data.length?'已取得原始紀錄，等待同一診次兩次不同叫號。':'所選日期／診次尚無記錄。可切換日期查詢歷史資料。';
+  if(!speeds.length)return;
+  const count=speeds.length,width=Math.max(900,70+count*36+35),left=64,right=width-24,top=25,bottom=257;
+  svg.setAttribute('viewBox','0 0 '+width+' 310');svg.style.minWidth=Math.max(540,width*0.68)+'px';
+  const max=Math.max(5,Math.ceil(Math.max(3.5,...speeds.map(p=>p.v))/5)*5);
+  const add=(tag,attrs,txt,parent=svg)=>{const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)el.setAttribute(k,attrs[k]);if(txt)el.textContent=txt;parent.append(el);return el};
+  const y=v=>bottom-v/max*(bottom-top),x=i=>count===1?(left+right)/2:left+i*(right-left)/(count-1);
+  for(let j=0;j<=4;j++){const v=max*j/4;add('line',{x1:left,x2:right,y1:y(v),y2:y(v),stroke:'#dce4df'});add('text',{x:left-10,y:y(v)+4,'text-anchor':'end',fill:'#657a73','font-size':13},String(Number(v.toFixed(2))));}
+  add('text',{x:12,y:15,fill:'#657a73','font-size':12},'分鐘');
+  add('line',{x1:left,x2:right,y1:y(3.5),y2:y(3.5),stroke:'#b28a39','stroke-dasharray':'6 5'});
+  add('text',{x:right-3,y:y(3.5)-7,'text-anchor':'end',fill:'#986218','font-size':12},'基準 3.5 分');
+  let i=0;for(const line of lines){const pts=line.map(p=>({px:x(i++),py:y(p.v),p}));
+    add('polyline',{points:pts.map(o=>o.px+','+o.py).join(' '),fill:'none',stroke:'#236b58','stroke-width':3,'stroke-linejoin':'round'});
+    for(const o of pts){const p=o.p,gap=p.delta>1;const dot=add('circle',{cx:o.px,cy:o.py,r:5,fill:gap?'white':'#236b58',stroke:gap?'#b87924':'#236b58','stroke-width':gap?3:1});add('title',{},p.date+' '+p.session+' '+p.doctor+'｜'+p.n+' → '+p.next+' 號｜'+(gap?'跳號區間平均 ':'')+fmtDuration(p.v),dot);
+      const label=gap?p.n+'–'+p.next:String(p.n);add('text',{x:o.px,y:bottom+18,'text-anchor':'middle',fill:'#657a73','font-size':12},label);
+      if(count<=18)add('text',{x:o.px,y:o.py-12,'text-anchor':'middle',fill:gap?'#986218':'#236b58','font-size':12},p.v.toFixed(1));
+    }
+  }
+  add('text',{x:left,y:bottom+41,fill:'#657a73','font-size':12},'門診號碼（前一號）');
+
 }
 async function load(){
   const token=C.get(key),v=version;if(!token||loading)return;loading=true;
@@ -68,10 +98,10 @@ async function load(){
   }finally{loading=false}
 }
 $('login').onsubmit=async e=>{e.preventDefault();const btn=$('login').querySelector('button');btn.disabled=true;try{const j=await api('login',{password:$('pw').value},'');if(!j.token)throw Error('登入未取得授權');C.set(key,j.token);version++;$('pw').value='';await load()}catch(e){$('status').textContent=e.message}finally{btn.disabled=false}};
-$('logout').onclick=async()=>{const token=C.get(key);version++;C.set(key,null);C.set(C.liveKey,null);records=[];verified=false;view(false);$('rows').replaceChildren();$('chart').replaceChildren();$('status').textContent='已登出';try{await api('logout',{},token)}catch{}};
+$('logout').onclick=async()=>{const token=C.get(key);version++;C.set(key,null);C.set(C.liveKey,null);records=[];verified=false;view(false);$('rows').replaceChildren();$('intervals').replaceChildren();$('chart').replaceChildren();$('status').textContent='已登出';try{await api('logout',{},token)}catch{}};
 $('save').onsubmit=async e=>{e.preventDefault();if(!verified)return;if($('state').value==='完診'&&!confirm('確認現場已完診？'))return;const btn=$('save').querySelector('button');btn.disabled=true;try{await api('save',{session:$('session').value,doctor:$('doctor').value.trim(),number:Number($('number').value),waiting:Number($('waiting').value),status:$('state').value});await load()}catch(e){$('status').textContent=e.message}finally{btn.disabled=false}};
 $('refresh').onclick=load;$('date').onchange=$('filter').onchange=render;
 $('date').value=C.date();
-window.addEventListener('storage',e=>{if(e.key===key){version++;if(!C.get(key)){verified=false;records=[];view(false);$('rows').replaceChildren();$('chart').replaceChildren();$('status').textContent='已登出';}else load();}else if(e.key===C.liveKey&&verified){live();load();}});
+window.addEventListener('storage',e=>{if(e.key===key){version++;if(!C.get(key)){verified=false;records=[];view(false);$('rows').replaceChildren();$('intervals').replaceChildren();$('chart').replaceChildren();$('status').textContent='已登出';}else load();}else if(e.key===C.liveKey&&verified){live();load();}});
 window.addEventListener('focus',load);setInterval(load,30000);if(C.get(key))load();
 </script></html>
