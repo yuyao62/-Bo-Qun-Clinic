@@ -1,11 +1,12 @@
 (() => {
   "use strict";
 
-  const standardMinutes = 4;
+  const standardMinutes = 3.5;
   const minute = 60000;
   const staleAfter = 12 * minute;
   const get = id => document.getElementById(id);
   const showNumber = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 1 });
+  const standardLabel = showNumber.format(standardMinutes) + " 分鐘";
   const showTime = new Intl.DateTimeFormat("zh-TW", {
     timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
   });
@@ -200,7 +201,7 @@
     result.textContent = message;
     result.style.color = grade === 0 ? "#243aaf" : deviation < 0 ? "#18734b" : "#94651c";
     const difference = Math.abs(speed.average - standardMinutes);
-    const comparison = difference < 0.05 ? "接近每號 4 分鐘的基準"
+    const comparison = difference < 0.05 ? "接近每號 " + standardLabel + " 的基準"
       : "每號用時比基準" + (deviation < 0 ? "少 " : "多 ") + showNumber.format(difference) +
         " 分鐘（" + showNumber.format(magnitude) + "%）";
     detail.textContent = "依本診 " + speed.intervals + " 段叫號間隔估算，" + comparison + "。";
@@ -269,7 +270,7 @@
       const wait = remainingWait(own,current,waiting,speed?.average ?? standardMinutes);
       answer.textContent = "約 "+wait.min+"～"+wait.max+" 分鐘";
       detail.textContent = "依順序叫號估算 · 前方約 "+wait.ahead+" 位"+
-        (speed?.intervals === 1 ? " · 採本診初估速度" : speed ? " · 採本診進度估算" : " · 每位以 4 分鐘計");
+        (speed?.intervals === 1 ? " · 採本診初估速度" : speed ? " · 採本診進度估算" : " · 每號以 " + standardLabel + "計");
     }
   }
 
