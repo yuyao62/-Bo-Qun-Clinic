@@ -65,7 +65,7 @@
         advances++;
       }
     }
-    return elapsed >= 8 && advances >= 2 ? { average: elapsed / advances } : null;
+    return advances ? { average: elapsed / advances, intervals: advances } : null;
   }
 
   function fillFromOCR(input, value) {
@@ -135,36 +135,55 @@
       ? input.valueAsNumber : null;
   }
 
-  function displaySpeed(speed, hasQueue, closed=false, fromOCR=false) {
+  function paceComparison(average) {
+    const deviation = Number(((average / standardMinutes - 1) * 100).toFixed(8));
+    const magnitude = Math.abs(deviation);
+    const grade = magnitude < 10 ? "" : magnitude < 20 ? "略" : magnitude < 30 ? "偏" : "明顯";
+    const direction = deviation < 0 ? "快" : "慢";
+    const level = grade ? "看診進度" + grade + direction : "看診進度正常";
+    return { deviation, magnitude, direction, level, graded: Boolean(grade) };
+  }
+
+  function displaySpeed(speed, hasQueue, closed=false, ocrReading=null) {
     const result = get("estimate-speed");
     const detail = get("estimate-speed-detail");
     const average = get("estimate-speed-average");
     average.hidden = !speed;
-    average.textContent = speed ? "平均每號約 "+showNumber.format(speed.average)+" 分鐘" : "";
+    const preliminary = speed?.intervals === 1;
+    average.textContent = speed
+      ? (preliminary ? "初估每號約 " : "平均每號約 ") + showNumber.format(speed.average) + " 分鐘"
+      : "";
     if (!speed) {
       result.style.color = "";
       result.textContent = closed ? "本時段暫停估算"
-        : fromOCR ? "正在觀察叫號速度" : hasQueue ? "尚無有效門診進度" : "目前進度確認中";
-      detail.textContent = closed ? "" : fromOCR
-        ? "已自動讀取門診序。累積同一診次的叫號紀錄後會顯示速度。"
-        : hasQueue
+        : hasQueue ? "尚無有效門診進度" : "目前進度確認中";
+      detail.textContent = closed ? "" : hasQueue
         ? "門診開始且叫號大於零後即可估算。"
         : "請啟用 OCR，讓網頁自動辨識上方候診看板。";
+      if (ocrReading) {
+        if (ocrReading.waiting === 0) {
+          result.textContent = "目前無人候診";
+          detail.textContent = "有人候診時會依叫號變化估算速度。";
+          return;
+        }
+        const changes = Math.max(0, observations.length - 1);
+        result.textContent = "已辨識目前叫號 " + ocrReading.current + " 號";
+        detail.textContent = changes === 0
+          ? "正在等待下一次叫號。量到一段完整的叫號間隔後，就會顯示初估。"
+          : "已觀察到 " + changes + " 次叫號變動，正在等待一段完整的連號間隔。";
+      }
       return;
     }
-    const deviation = (speed.average / standardMinutes - 1) * 100;
-    const magnitude = Math.abs(deviation);
-    const level = magnitude < 10 ? "看診進度正常"
-      : deviation < 0 ? (magnitude < 20 ? "看診進度略快" : magnitude < 30 ? "看診進度良好" : "看診進度順暢")
-      : (magnitude < 20 ? "候診時間略長" : magnitude < 30 ? "請耐心等候" : "候診時間較長");
-    result.textContent = level;
-    result.style.color = magnitude < 10 ? "#243aaf" : deviation < 0 ? "#18734b" : "#94651c";
+    const { deviation, magnitude, direction, level, graded } = paceComparison(speed.average);
+    result.textContent = preliminary ? "初估 · " + level : level;
+    result.style.color = graded ? deviation < 0 ? "#18734b" : "#94651c" : "#243aaf";
     const difference = Math.abs(speed.average - standardMinutes);
-    detail.textContent = fromOCR
-      ? magnitude < 10 ? "依同一診次的叫號變化計算，接近每號 4 分鐘。"
-        : "依同一診次的叫號變化計算，每號比基準約" +
-          (deviation < 0 ? "快 " : "慢 ") + showNumber.format(difference) + " 分鐘。"
-      : "感謝您的耐心等候。每位患者的診療需求不同，醫師會依個別病況提供適切的照護。";
+    const comparison = deviation === 0 ? "與每號 4 分鐘的基準相同"
+      : "每號約" + direction + " " + showNumber.format(difference) + " 分鐘（" +
+        showNumber.format(magnitude) + "%）";
+    detail.textContent = ocrReading
+      ? "依本診 " + speed.intervals + " 段叫號間隔估算，" + comparison + "。"
+      : "依表定開診時間估算，" + comparison + "。";
   }
 
   function render() {
@@ -193,7 +212,7 @@
     }
 
     const speed = freshOCR ? observedSpeed(freshOCR) : sessionSpeed(latest?.current, latest?.at);
-    displaySpeed(speed, Boolean(latest), false, Boolean(freshOCR));
+    displaySpeed(speed, Boolean(latest), false, freshOCR);
     if (manualCurrent !== null) {
       status.textContent = "手動輸入 · 目前叫 "+manualCurrent+" 號"+
         (waiting === null ? "" : " · 等待 "+waiting+" 人");
@@ -226,7 +245,7 @@
       const wait = remainingWait(own,current,waiting,speed?.average ?? standardMinutes);
       answer.textContent = "約 "+wait.min+"～"+wait.max+" 分鐘";
       detail.textContent = "依順序叫號估算 · 前方約 "+wait.ahead+" 位"+
-        (speed ? " · 採本診進度估算" : " · 每位以 4 分鐘計");
+        (speed?.intervals === 1 ? " · 採本診初估速度" : speed ? " · 採本診進度估算" : " · 每位以 4 分鐘計");
     }
   }
 
