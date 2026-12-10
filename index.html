@@ -95,6 +95,15 @@ header{height:auto;min-height:220.8px;padding:28px 0}
 .queue-estimate-baseline,.queue-estimate-small,.queue-estimate-source{font-size:13px;color:var(--muted)}
 .queue-estimate-result{font-size:clamp(19px,3.6vw,25px);font-weight:800;color:#243aaf;line-height:1.4;overflow-wrap:anywhere}
 .queue-estimate-source,.queue-estimate-disclaimer{grid-column:1/-1;margin:0}
+.queue-session-chart{grid-column:1/-1;border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px 16px}
+.queue-session-chart summary{cursor:pointer;font-weight:700;color:var(--ink)}
+.queue-session-chart label,.queue-session-chart select{font:inherit;font-size:14px}
+.queue-session-chart select{display:block;max-width:100%;margin:4px 0 10px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+.queue-session-chart p{margin:8px 0}
+.queue-session-plots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.queue-session-plots figure{margin:0;border:1px solid var(--line);border-radius:8px;padding:10px}
+.queue-session-plots figcaption{font-size:14px;font-weight:700}
+.queue-session-plots canvas{display:block;width:100%;height:180px}
 .queue-estimate-disclaimer{font-weight:700;border-left:4px solid #e2be28;background:#fff8d9;border-radius:7px;padding:10px 12px;font-size:14px}
 .queue-estimate-card label,.queue-estimate-card select,.queue-estimate-card input{display:block;min-width:0}
 .queue-estimate-card label{font-size:13px;font-weight:700}
@@ -104,6 +113,7 @@ header{height:auto;min-height:220.8px;padding:28px 0}
 .queue-estimate-inputs{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px}
 @media(max-width:640px){
  .queue-estimates{grid-template-columns:1fr;padding:14px;gap:10px}
+ .queue-session-plots{grid-template-columns:1fr}
  .queue-estimate-card{padding:12px}
  .queue-estimate-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -160,6 +170,23 @@ header{height:auto;min-height:220.8px;padding:28px 0}
   </div>
   <p class="queue-estimate-source" id="estimate-source">依上方候診看板輸入目前叫號和等待人數。</p>
   <p class="queue-estimate-disclaimer">預估僅供參考，實際等候時間以現場看診及叫號情況為主。</p>
+  <details class="queue-session-chart" id="queue-session-chart">
+   <summary>診次統計曲線</summary>
+   <p class="queue-estimate-small" id="queue-session-note">啟用 OCR 後，叫號與候診人數會留存在此瀏覽器，完診後可回看。</p>
+   <p class="queue-estimate-small" id="queue-session-empty">目前沒有叫號紀錄。</p>
+   <div id="queue-session-controls" hidden>
+    <label for="queue-session-picker">選擇診次</label>
+    <select id="queue-session-picker"></select>
+   </div>
+   <div id="queue-session-results" hidden>
+    <p class="queue-estimate-small" id="queue-session-chart-summary"></p>
+    <div class="queue-session-plots">
+     <figure><figcaption>叫號進度（門診序）</figcaption><canvas id="queue-session-calls" role="img"></canvas></figure>
+     <figure><figcaption>候診人數（人）</figcaption><canvas id="queue-session-waiting" role="img"></canvas></figure>
+    </div>
+    <p class="queue-estimate-small">橫軸為表定門診時間，未擷取的時段留白。門診序可能跳號，請以現場看診為準。</p>
+   </div>
+  </details>
  </section>
 </section>
 <div class="notice"><span class="info" aria-hidden="true">ⓘ</span><p>排班醫師依下方門診表顯示，候診號碼與等待人數由原站更新。臨時異動及實際叫號請以診所為準；數字畫面空白時請開啟原站查詢。</p></div>
@@ -295,5 +322,6 @@ document.getElementById('refresh').addEventListener('click',reloadQueueBoard);
 </script>
 <script src="wait-estimates.js?v=14" defer></script>
 <script src="queue-ocr.js?v=2" defer></script>
+<script src="queue-session-chart.js?v=1" defer></script>
 </body>
 </html>
