@@ -96,6 +96,7 @@ header{height:auto;min-height:220.8px;padding:28px 0}
 .queue-estimate-result{font-size:clamp(19px,3.6vw,25px);font-weight:800;color:#243aaf;line-height:1.4;overflow-wrap:anywhere}
 .queue-estimate-source,.queue-estimate-disclaimer{grid-column:1/-1;margin:0}
 .queue-staff-link{color:#243aaf;text-decoration:underline}
+.queue-progress-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}.queue-progress-heading h3{margin:0}.queue-staff-button{display:inline-flex;align-items:center;padding:7px 12px;border:1px solid #aabbd4;border-radius:8px;background:#f5f8fc;color:#245b78;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}.queue-staff-button:hover,.queue-staff-button:focus-visible{background:#e5edf7}
 .queue-estimate-disclaimer{font-weight:700;border-left:4px solid #e2be28;background:#fff8d9;border-radius:7px;padding:10px 12px;font-size:14px}
 .queue-estimate-card label,.queue-estimate-card select,.queue-estimate-card input{display:block;min-width:0}
 .queue-estimate-card label{font-size:13px;font-weight:700}
@@ -130,7 +131,7 @@ header{height:auto;min-height:220.8px;padding:28px 0}
  <div class="dashboard-bottom"><div class="time"><p>門診序＝目前看診號碼・等待＝候診人數</p><p>數字由原站約每 60 秒更新</p></div><button class="refresh" id="refresh" type="button">↻ 重新載入原站</button></div>
  <section class="queue-estimates" aria-label="叫號速度與候診時間估算">
   <div class="queue-estimate-card">
-   <h3>目前看診進度</h3>
+   <div class="queue-progress-heading"><h3>目前看診進度</h3><a class="queue-staff-link queue-staff-button" href="staff-statistics.html">員工統計</a></div>
    <div class="queue-session-overview">
     <p><strong>本診整體總評</strong> <span id="estimate-session-summary" role="status">等待候診看板資料</span></p>
     <p id="estimate-session-detail" class="queue-estimate-small" hidden></p>
@@ -161,7 +162,7 @@ header{height:auto;min-height:220.8px;padding:28px 0}
   </div>
   <p class="queue-estimate-source" id="estimate-source">依上方候診看板輸入目前叫號和等待人數。</p>
   <p class="queue-estimate-disclaimer">預估僅供參考，實際等候時間以現場看診及叫號情況為主。</p>
-  <p class="queue-estimate-source"><a class="queue-staff-link" href="staff-statistics.html">診所人員｜密碼登入查看完診統計</a></p>
+  
  </section>
 </section>
 <div class="notice"><span class="info" aria-hidden="true">ⓘ</span><p>排班醫師依下方門診表顯示，候診號碼與等待人數由原站更新。臨時異動及實際叫號請以診所為準；數字畫面空白時請開啟原站查詢。</p></div>
