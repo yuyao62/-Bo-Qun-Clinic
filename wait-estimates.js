@@ -185,8 +185,8 @@
       detail.textContent = closed ? "" : "啟用 OCR 後，網頁會依本診的叫號變化估算。";
       if (ocrReading) {
         if (ocrReading.waiting === 0) {
-          result.textContent = "目前無人候診";
-          detail.textContent = "若您已報到，可向櫃檯確認您的看診順序。";
+          result.textContent = "目前候診人數為 0";
+          detail.textContent = "最後一號可能仍在看診，實際完診以現場為準。";
           return;
         }
         const changes = Math.max(0, observations.length - 1);
@@ -209,7 +209,8 @@
 
   function render() {
     const now = Date.now();
-    const closed = typeof getSchedule === "function" && getSchedule().closed;
+    const roster = typeof getSchedule === "function" ? getSchedule() : null;
+    const closed = Boolean(roster?.closed);
     const freshOCR = ocr && now - ocr.at <= ocrFreshness && ocr.session === sessionKey(now) ? ocr : null;
     const rooms = closed || freshOCR ? new Map() : currentRooms(now);
     refreshRoomOptions(rooms);
@@ -242,7 +243,7 @@
       status.textContent = "手動輸入 · 目前叫 "+manualCurrent+" 號"+
         (waiting === null ? "" : " · 等待 "+waiting+" 人");
     } else if (freshOCR) {
-      status.textContent = "依上方候診看板自動辨識，請輸入已報到的掛號號碼。";
+      status.textContent = (roster?.overtime ? "延長看診中・" : "") + "依上方候診看板自動辨識，請輸入已報到的掛號號碼。";
     } else if (latest) {
       status.textContent = "原站 "+showTime.format(latest.at)+" 更新 · "+latest.room+" · 目前叫 "+current+" 號"+
         (waiting === null ? "" : " · 等待 "+waiting+" 人");

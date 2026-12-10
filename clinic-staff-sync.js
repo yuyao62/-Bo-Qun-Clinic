@@ -25,7 +25,7 @@
     if(typeof getSchedule!=='function')return;
     const d=new Date(reading.at), roster=getSchedule(d);
     const session=['早診','午診','晚診'].find(s=>roster.session.includes(s));
-    if(roster.closed||!session){show('員工雲端同步：目前非表定門診，暫停記錄');return;}
+    if(roster.closed||!session){show('員工雲端同步：等待有效門診叫號');return;}
     const s={date:date(d),session,doctor:roster.doctor,number:reading.current,waiting:reading.waiting,at:reading.at};
     if(!Number.isInteger(s.waiting)||s.waiting<0){show('員工雲端同步：等待候診人數確認');return;}
     if(!Number.isInteger(s.number)||s.number<=0||Date.now()-s.at>30000)return;
@@ -37,7 +37,7 @@
     if(busy||Date.now()-failedAt<30000)return;
     const sig=signature(s);
     const saved=last();
-    if(saved&&signature(saved)===sig){show('員工雲端同步：已記錄 '+s.number+' 號／等待 '+s.waiting+' 人');return;}
+    if(saved&&signature(saved)===sig){show('員工雲端同步：'+(roster.overtime?'延長看診・':'')+'已記錄 '+s.number+' 號／等待 '+s.waiting+' 人');return;}
     busy=true;
     previous=s;
     const token=get(key);
@@ -60,7 +60,7 @@
     };
     (navigator.locks ? navigator.locks.request(lockName,save) : save()).then(()=>{
       failedAt=0;
-      if(get(key)&&reading&&last()&&signature(last())===sig)show('員工雲端同步：已記錄 '+s.number+' 號／等待 '+s.waiting+' 人');
+      if(get(key)&&reading&&last()&&signature(last())===sig)show('員工雲端同步：'+(roster.overtime?'延長看診・':'')+'已記錄 '+s.number+' 號／等待 '+s.waiting+' 人');
     }).catch(e=>{
       failedAt=Date.now();
       show('員工雲端同步未成功：'+e.message+'，請確認員工登入及網路');

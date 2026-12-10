@@ -256,34 +256,84 @@ function refreshNotices(){
 }
 if(taipeiDate()>'2026-11-28')noticeBox.style.display='none';
 
-function getSchedule(date=new Date()){
+// The published timetable is a starting point, not a signal that the last patient has finished.
+function scheduledRoster(date=new Date(), previous=false){
  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date).map(p=>[p.type,p.value]));
  const dayIndex={Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6,Sun:7}[parts.weekday];
  const weekLabel={Mon:'星期一',Tue:'星期二',Wed:'星期三',Thu:'星期四',Fri:'星期五',Sat:'星期六',Sun:'星期日'}[parts.weekday];
  const minutes=Number(parts.hour)*60+Number(parts.minute);
  const dateKey=parts.year+'-'+parts.month+'-'+parts.day;
  const rows=Array.from(document.querySelectorAll('.schedule-table tbody tr'));
+ let last=null;
  for(const row of rows){
   const time=row.querySelector('.session-time').textContent;
   const m=time.match(/(\d{2}):(\d{2})[–~](\d{2}):(\d{2})/);
   if(!m)continue;
   const start=Number(m[1])*60+Number(m[2]),end=Number(m[3])*60+Number(m[4]);
-  if(minutes>=start&&minutes<end){
-   const raw=row.cells[dayIndex].textContent.trim();
-   const period=row.cells[0].childNodes[0].textContent.trim();
-   const specialClosed=SPECIAL_CLOSURES.some(c=>c.date===dateKey&&c.periods.includes(period));
-   const closed=specialClosed||raw==='休診';
-   const doctor=specialClosed?'公告休診':closed?'表定休診':raw.split(/[／/]/).map(name=>name.trim()+'醫師').join('／');
-   return {doctor,session:weekLabel+'・'+row.cells[0].childNodes[0].textContent.trim()+'診 '+time,closed,specialClosed};
+  const raw=row.cells[dayIndex].textContent.trim();
+  const period=row.cells[0].childNodes[0].textContent.trim();
+  const specialClosed=SPECIAL_CLOSURES.some(c=>c.date===dateKey&&c.periods.includes(period));
+  const closed=specialClosed||raw==='休診';
+  const doctor=specialClosed?'公告休診':closed?'表定休診':raw.split(/[／/]/).map(name=>name.trim()+'醫師').join('／');
+  const roster={doctor,session:weekLabel+'・'+period+'診 '+time,closed,specialClosed,dateKey,period,startAt:Date.parse(dateKey+'T'+m[1]+':'+m[2]+':00+08:00'),endAt:Date.parse(dateKey+'T'+m[3]+':'+m[4]+':00+08:00')};
+  if(minutes>=start&&minutes<end)return roster;
+  if(minutes>=end)last=roster;
+ }
+ if(previous&&last)return last;
+ return {doctor:'目前非表定門診時段',session:weekLabel+'・請查看每週門診表',closed:true,dateKey};
+}
+let activeQueueSession=null;
+const queueRosterFreshMs=15000;
+function getSchedule(date=new Date()){
+ const normal=scheduledRoster(date);
+ const a=activeQueueSession;
+ if(a&&a.valid&&a.roster.dateKey===normal.dateKey&&date.getTime()>=a.roster.startAt&&date.getTime()<=a.at+queueRosterFreshMs&&Date.now()-a.at<=queueRosterFreshMs){
+  const confirmed=scheduledRoster(new Date(a.roster.startAt));
+  if(!confirmed.closed)return {...confirmed,overtime:date.getTime()>=confirmed.endAt};
+ }
+ return normal;
+}
+function observeQueueSession(reading){
+ if(!reading){if(activeQueueSession)activeQueueSession.valid=false;return;}
+ if(!Number.isInteger(reading.current)||reading.current<=0||!Number.isFinite(reading.at)||Date.now()-reading.at>queueRosterFreshMs)return;
+ const at=new Date(reading.at),normal=scheduledRoster(at),old=activeQueueSession;
+ let roster=null;
+ if(old&&old.roster.dateKey===normal.dateKey&&reading.at-old.at<=12*60000&&reading.current>=old.current){
+  const prior=scheduledRoster(new Date(old.roster.startAt));
+  if(!prior.closed){
+   // During an overrun, retain the previous doctor and session even across the next scheduled start.
+   const newPeriod=!normal.closed&&normal.period!==prior.period;
+   const newCall=reading.current!==old.current;
+   const wasEmpty=old.waiting===0;
+   if(!newPeriod||!wasEmpty||!newCall)roster=prior;
   }
  }
- return {doctor:'目前非表定門診時段',session:weekLabel+'・請查看每週門診表',closed:true};
+ if(!roster&&!normal.closed){
+  // A lower number (or explicit reset) can start the next scheduled session.
+  roster=normal;
+ }
+ if(!roster&&normal.closed&&!normal.period&&Number.isInteger(reading.waiting)&&reading.waiting>0){
+  const recent=scheduledRoster(at,true);
+  if(!recent.closed&&reading.at>=recent.endAt)roster=recent;
+ }
+ if(!roster){activeQueueSession=null;return;}
+ const waiting=Number.isInteger(reading.waiting)?reading.waiting:(old&&old.current===reading.current&&old.roster.session===roster.session?old.waiting:null);
+ activeQueueSession={roster,current:reading.current,waiting,at:reading.at,valid:true};
 }
+window.addEventListener('clinic-queue-ocr',event=>{
+ const before=getSchedule();
+ observeQueueSession(event.detail);
+ const after=getSchedule();
+ if(before.session!==after.session||before.closed!==after.closed||Boolean(before.overtime)!==Boolean(after.overtime))renderRoster();
+});
+window.addEventListener('clinic-queue-reset',()=>{
+ if(activeQueueSession){activeQueueSession=null;renderRoster();}
+});
 function renderRoster(){
  const now=new Date(),current=getSchedule(now);
  document.getElementById('today').textContent=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'long',day:'numeric',weekday:'long'}).format(now);
  document.getElementById('roster-doctor').textContent=current.doctor;
- document.getElementById('roster-session').textContent=current.session;
+ document.getElementById('roster-session').textContent=current.session+(current.overtime?'・延長看診中':'');
  document.querySelector('.queue-numbers').hidden=Boolean(current.specialClosed);
  document.querySelector('.queue-info-layout').classList.toggle('announced-closed',Boolean(current.specialClosed));
  window.dispatchEvent(new Event('clinic-schedule-updated'));
@@ -297,8 +347,8 @@ function reloadQueueBoard(){
 }
 document.getElementById('refresh').addEventListener('click',reloadQueueBoard);
 </script>
-<script src="wait-estimates.js?v=14" defer></script>
-<script src="queue-ocr.js?v=2" defer></script>
-<script src="clinic-staff-sync.js?v=1" defer></script>
+<script src="wait-estimates.js?v=15" defer></script>
+<script src="queue-ocr.js?v=3" defer></script>
+<script src="clinic-staff-sync.js?v=2" defer></script>
 </body>
 </html>

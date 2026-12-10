@@ -275,6 +275,7 @@
       missingSince = null;
       retried = false;
       if (Number(reading.call) === 0) {
+        window.dispatchEvent(new Event("clinic-queue-reset"));
         clearReading();
         showBoardNote("目前尚未叫號。");
         return;
