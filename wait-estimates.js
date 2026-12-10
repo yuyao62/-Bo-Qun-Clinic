@@ -15,6 +15,68 @@
   let history = [];
   let fetching = false;
   let published = false;
+  let ocr = null;
+  let observations = [];
+  const ocrFreshness = 15000;
+  const showDate = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit"
+  });
+  const currentField = get("estimate-manual-current");
+  const waitingField = get("estimate-manual-waiting");
+
+  function sessionKey(at) {
+    if (typeof getSchedule !== "function") return null;
+    const schedule = getSchedule(new Date(at));
+    return schedule.closed ? null : [showDate.format(at), schedule.doctor, schedule.session].join("|");
+  }
+
+  function acceptOCR(event) {
+    const reading = event.detail;
+    if (!reading) {
+      ocr = null;
+      observations = [];
+      render();
+      return;
+    }
+    const session = sessionKey(reading.at);
+    if (!session) return;
+
+    if (!ocr || ocr.session !== session || reading.current < ocr.current ||
+        reading.at - ocr.at > ocrFreshness) observations = [];
+    if (observations.at(-1)?.current !== reading.current) {
+      observations.push({ at: reading.at, current: reading.current });
+    }
+    observations = observations.filter(sample => reading.at - sample.at <= 30 * minute);
+    ocr = { ...reading, session, source: "ocr" };
+    render();
+  }
+
+  function observedSpeed(latest) {
+    if (!latest || latest.waiting === 0) return null;
+    let elapsed = 0;
+    let advances = 0;
+    // Skip the first observed number and jumps where intervening calls were unseen.
+    for (let i = 2; i < observations.length; i++) {
+      const before = observations[i - 1];
+      const after = observations[i];
+      const minutes = (after.at - before.at) / minute;
+      if (after.current - before.current === 1 && minutes >= 0.5 && minutes <= 12) {
+        elapsed += minutes;
+        advances++;
+      }
+    }
+    return elapsed >= 8 && advances >= 2 ? { average: elapsed / advances } : null;
+  }
+
+  function fillFromOCR(input, value) {
+    if (value !== null) {
+      input.readOnly = true;
+      input.value = value;
+    } else if (input.readOnly) {
+      input.readOnly = false;
+      input.value = "";
+    }
+  }
 
   function parseSamples(data) {
     if (!Array.isArray(data?.samples)) return [];
@@ -73,7 +135,7 @@
       ? input.valueAsNumber : null;
   }
 
-  function displaySpeed(speed, hasQueue, closed=false) {
+  function displaySpeed(speed, hasQueue, closed=false, fromOCR=false) {
     const result = get("estimate-speed");
     const detail = get("estimate-speed-detail");
     const average = get("estimate-speed-average");
@@ -82,10 +144,12 @@
     if (!speed) {
       result.style.color = "";
       result.textContent = closed ? "本時段暫停估算"
-        : hasQueue ? "尚無有效門診進度" : "目前進度確認中";
-      detail.textContent = closed ? "" : hasQueue
+        : fromOCR ? "正在觀察叫號速度" : hasQueue ? "尚無有效門診進度" : "目前進度確認中";
+      detail.textContent = closed ? "" : fromOCR
+        ? "已自動讀取門診序。累積同一診次的叫號紀錄後會顯示速度。"
+        : hasQueue
         ? "門診開始且叫號大於零後即可估算。"
-        : "尚未取得原站叫號資料，請以現場看板為準。";
+        : "請啟用 OCR，讓網頁自動辨識上方候診看板。";
       return;
     }
     const deviation = (speed.average / standardMinutes - 1) * 100;
@@ -95,14 +159,23 @@
       : (magnitude < 20 ? "候診時間略長" : magnitude < 30 ? "請耐心等候" : "候診時間較長");
     result.textContent = level;
     result.style.color = magnitude < 10 ? "#243aaf" : deviation < 0 ? "#18734b" : "#94651c";
-    detail.textContent = "感謝您的耐心等候。每位患者的診療需求不同，醫師會依個別病況提供適切的照護。";
+    const difference = Math.abs(speed.average - standardMinutes);
+    detail.textContent = fromOCR
+      ? magnitude < 10 ? "依同一診次的叫號變化計算，接近每號 4 分鐘。"
+        : "依同一診次的叫號變化計算，每號比基準約" +
+          (deviation < 0 ? "快 " : "慢 ") + showNumber.format(difference) + " 分鐘。"
+      : "感謝您的耐心等候。每位患者的診療需求不同，醫師會依個別病況提供適切的照護。";
   }
 
   function render() {
+    const now = Date.now();
     const closed = typeof getSchedule === "function" && getSchedule().closed;
-    const rooms = closed ? new Map() : currentRooms(Date.now());
+    const freshOCR = ocr && now - ocr.at <= ocrFreshness && ocr.session === sessionKey(now) ? ocr : null;
+    const rooms = closed || freshOCR ? new Map() : currentRooms(now);
     refreshRoomOptions(rooms);
-    const latest = rooms.get(roomSelect.value);
+    const latest = freshOCR ?? rooms.get(roomSelect.value);
+    fillFromOCR(currentField, freshOCR?.current ?? null);
+    fillFromOCR(waitingField, freshOCR?.waiting ?? null);
     const manualCurrent = latest ? null : numericInput("estimate-manual-current");
     const current = manualCurrent ?? latest?.current ?? null;
     const waiting = manualCurrent === null ? latest?.waiting ?? null : numericInput("estimate-manual-waiting");
@@ -119,11 +192,13 @@
       return;
     }
 
-    const speed = sessionSpeed(current, manualCurrent !== null ? Date.now() : latest?.at);
-    displaySpeed(speed,Boolean(latest));
+    const speed = freshOCR ? observedSpeed(freshOCR) : sessionSpeed(latest?.current, latest?.at);
+    displaySpeed(speed, Boolean(latest), false, Boolean(freshOCR));
     if (manualCurrent !== null) {
       status.textContent = "手動輸入 · 目前叫 "+manualCurrent+" 號"+
         (waiting === null ? "" : " · 等待 "+waiting+" 人");
+    } else if (freshOCR) {
+      status.textContent = "依上方候診看板自動辨識，請輸入已報到的掛號號碼。";
     } else if (latest) {
       status.textContent = "原站 "+showTime.format(latest.at)+" 更新 · "+latest.room+" · 目前叫 "+current+" 號"+
         (waiting === null ? "" : " · 等待 "+waiting+" 人");
@@ -201,6 +276,7 @@
   roomSelect.addEventListener("change",render);
   get("refresh").addEventListener("click",load);
   window.addEventListener("clinic-schedule-updated",render);
+  window.addEventListener("clinic-queue-ocr", acceptOCR);
   render();
   if (historyUrl) {
     document.addEventListener("visibilitychange",() => { if (!document.hidden) load(); });
