@@ -135,13 +135,25 @@
       ? input.valueAsNumber : null;
   }
 
+  const fasterMessages = [
+    "叫號進度平穩",
+    "叫號進度順暢",
+    "叫號較快，請留意您的號碼",
+    "叫號更新較快，請留意看板"
+  ];
+  const slowerMessages = [
+    "叫號進度平穩",
+    "請稍候，謝謝您的耐心",
+    "候診時間稍長，謝謝您等候",
+    "候診時間較長，感謝您的耐心"
+  ];
+
   function paceComparison(average) {
     const deviation = Number(((average / standardMinutes - 1) * 100).toFixed(8));
     const magnitude = Math.abs(deviation);
-    const grade = magnitude < 10 ? "" : magnitude < 20 ? "略" : magnitude < 30 ? "偏" : "明顯";
-    const direction = deviation < 0 ? "快" : "慢";
-    const level = grade ? "看診進度" + grade + direction : "看診進度正常";
-    return { deviation, magnitude, direction, level, graded: Boolean(grade) };
+    const grade = magnitude < 10 ? 0 : magnitude < 20 ? 1 : magnitude < 30 ? 2 : 3;
+    const message = (deviation < 0 ? fasterMessages : slowerMessages)[grade];
+    return { deviation, magnitude, grade, message };
   }
 
   function displaySpeed(speed, hasQueue, closed=false, ocrReading=null) {
@@ -163,24 +175,24 @@
       if (ocrReading) {
         if (ocrReading.waiting === 0) {
           result.textContent = "目前無人候診";
-          detail.textContent = "有人候診時會依叫號變化估算速度。";
+          detail.textContent = "若您已報到，可向櫃檯確認您的看診順序。";
           return;
         }
         const changes = Math.max(0, observations.length - 1);
         result.textContent = "已辨識目前叫號 " + ocrReading.current + " 號";
         detail.textContent = changes === 0
-          ? "正在等待下一次叫號。量到一段完整的叫號間隔後，就會顯示初估。"
-          : "已觀察到 " + changes + " 次叫號變動，正在等待一段完整的連號間隔。";
+          ? "請稍候。網頁會持續觀察叫號，取得完整間隔後會顯示初估。"
+          : "已讀到 " + changes + " 次叫號更新，正在累積看診進度，謝謝您稍候。";
       }
       return;
     }
-    const { deviation, magnitude, direction, level, graded } = paceComparison(speed.average);
-    result.textContent = preliminary ? "初估 · " + level : level;
-    result.style.color = graded ? deviation < 0 ? "#18734b" : "#94651c" : "#243aaf";
+    const { deviation, magnitude, grade, message } = paceComparison(speed.average);
+    result.textContent = message;
+    result.style.color = grade === 0 ? "#243aaf" : deviation < 0 ? "#18734b" : "#94651c";
     const difference = Math.abs(speed.average - standardMinutes);
-    const comparison = deviation === 0 ? "與每號 4 分鐘的基準相同"
-      : "每號約" + direction + " " + showNumber.format(difference) + " 分鐘（" +
-        showNumber.format(magnitude) + "%）";
+    const comparison = difference < 0.05 ? "接近每號 4 分鐘的基準"
+      : "每號用時比基準" + (deviation < 0 ? "少 " : "多 ") + showNumber.format(difference) +
+        " 分鐘（" + showNumber.format(magnitude) + "%）";
     detail.textContent = ocrReading
       ? "依本診 " + speed.intervals + " 段叫號間隔估算，" + comparison + "。"
       : "依表定開診時間估算，" + comparison + "。";
@@ -233,11 +245,11 @@
       answer.textContent = "請從上方候診看板填入目前叫號";
       detail.textContent = "";
     } else if (own === current) {
-      answer.textContent = "目前叫到你的號碼";
-      detail.textContent = "請留意現場叫號。";
+      answer.textContent = "已叫到您的號碼";
+      detail.textContent = "請依現場指引準備看診。";
     } else if (own < current) {
-      answer.textContent = "看板號碼已超過你的號碼";
-      detail.textContent = "請向櫃檯確認安排。";
+      answer.textContent = "看板已更新到後續號碼";
+      detail.textContent = "請向櫃檯確認，現場人員可協助您了解看診順序。";
     } else if (waiting === 0) {
       answer.textContent = "目前看板顯示無人候診";
       detail.textContent = "請向櫃檯確認報到與叫號。";

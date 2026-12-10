@@ -122,7 +122,7 @@ header{height:auto;min-height:220.8px;padding:28px 0}
     <button class="refresh" id="queue-ocr-button" type="button" aria-describedby="queue-ocr-status" hidden>啟用 OCR</button>
     <span id="queue-ocr-status" class="queue-estimate-small" role="status">選擇分享目前分頁後，會自動讀取候診看板。</span>
    </div>
-   <p class="queue-estimate-baseline">每號以 4 分鐘為基準。差幅未滿 10% 為正常，達 10%、20%、30% 依序分為略快／慢、偏快／慢、明顯快／慢。</p>
+   <p class="queue-estimate-baseline">每號以 4 分鐘為基準，差幅達 10%、20%、30% 時分級提示。</p>
    <p id="estimate-speed" class="queue-estimate-result" role="status">目前進度確認中</p>
    <p id="estimate-speed-average" class="queue-estimate-result" hidden style="font-size:clamp(24px,4vw,32px);margin:12px 0;color:#243aaf"></p>
    <p id="estimate-speed-detail" class="queue-estimate-small">啟用 OCR 後，依同一診次的叫號變化估算。</p>
@@ -271,7 +271,7 @@ renderRoster();setInterval(renderRoster,30000);refreshNotices();setInterval(refr
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderRoster()});
 document.getElementById('refresh').addEventListener('click',()=>{frame.src=FRAME_URL;});
 </script>
-<script src="wait-estimates.js?v=11" defer></script>
+<script src="wait-estimates.js?v=12" defer></script>
 <script src="queue-ocr.js?v=1" defer></script>
 </body>
 </html>
