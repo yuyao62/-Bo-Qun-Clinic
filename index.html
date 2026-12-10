@@ -161,7 +161,7 @@ header{height:auto;min-height:220.8px;padding:28px 0}
   </div>
   <p class="queue-estimate-source" id="estimate-source">依上方候診看板輸入目前叫號和等待人數。</p>
   <p class="queue-estimate-disclaimer">預估僅供參考，實際等候時間以現場看診及叫號情況為主。</p>
-  <p class="queue-estimate-source"><a class="queue-staff-link" href="https://bo-qun-clinic-queue-feed.chihchien94.chatgpt.site/staff/login">診所人員｜密碼登入查看完診統計</a></p>
+  <p class="queue-estimate-source"><a class="queue-staff-link" href="staff-statistics.html">診所人員｜密碼登入查看完診統計</a></p>
  </section>
 </section>
 <div class="notice"><span class="info" aria-hidden="true">ⓘ</span><p>排班醫師依下方門診表顯示，候診號碼與等待人數由原站更新。臨時異動及實際叫號請以診所為準；數字畫面空白時請開啟原站查詢。</p></div>
@@ -297,5 +297,8 @@ document.getElementById('refresh').addEventListener('click',reloadQueueBoard);
 </script>
 <script src="wait-estimates.js?v=14" defer></script>
 <script src="queue-ocr.js?v=2" defer></script>
+<script>
+(()=>{const key='clinicStaffTokenV1',url='https://script.google.com/macros/s/AKfycbzk_22El4D_ffkzHbyrqEE2cY72rLVkqZJglo1P1c0d4MZObTdANQCswmRNQGpumzM0Aw/exec';let last='',busy=false;window.addEventListener('clinic-queue-ocr',async e=>{const token=localStorage.getItem(key),d=e.detail||{},label=document.getElementById('roster-session').textContent,session=['早診','午診','晚診'].find(s=>label.includes(s)),doctor=document.getElementById('roster-doctor').textContent;if(!token||!session||!doctor||doctor==='—'||!Number.isInteger(d.current)||!Number.isInteger(d.waiting)||busy)return;const sig=[new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'}),session,doctor,d.current,d.waiting].join('|');if(sig===last)return;busy=true;try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'save',token,session,doctor,number:d.current,waiting:d.waiting,status:'看診中'})});const j=await r.json();if(j.ok)last=sig;else console.warn('診所同步：',j.error)}catch(e){console.warn('診所同步失敗',e)}finally{busy=false}})})();
+</script>
 </body>
 </html>
