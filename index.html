@@ -131,7 +131,7 @@ header{height:auto;min-height:220.8px;padding:28px 0}
  <div class="dashboard-bottom"><div class="time"><p>門診序＝目前看診號碼・等待＝候診人數</p><p>數字由原站約每 60 秒更新</p></div><button class="refresh" id="refresh" type="button">↻ 重新載入原站</button></div>
  <section class="queue-estimates" aria-label="叫號速度與候診時間估算">
   <div class="queue-estimate-card">
-   <div class="queue-progress-heading"><h3>目前看診進度</h3><a class="queue-staff-link queue-staff-button" href="staff-statistics.html">員工統計</a></div>
+   <div class="queue-progress-heading"><h3>目前看診進度</h3><a class="queue-staff-link queue-staff-button" href="staff-statistics.html?v=auto" target="_blank" rel="noopener">員工統計</a></div>
    <div class="queue-session-overview">
     <p><strong>本診整體總評</strong> <span id="estimate-session-summary" role="status">等待候診看板資料</span></p>
     <p id="estimate-session-detail" class="queue-estimate-small" hidden></p>
@@ -141,6 +141,7 @@ header{height:auto;min-height:220.8px;padding:28px 0}
     <button class="refresh" id="queue-ocr-button" type="button" aria-describedby="queue-ocr-status" hidden>啟用 OCR</button>
     <span id="queue-ocr-status" class="queue-estimate-small" role="status">選擇分享目前分頁後，會自動讀取候診看板。</span>
    </div>
+   <p id="staff-auto-status" class="queue-estimate-small" role="status" hidden></p>
    <p class="queue-estimate-baseline">每號以 3.5 分鐘為基準，差幅達 10%、20%、30% 時分級提示。</p>
    <p id="estimate-speed" class="queue-estimate-result" role="status">目前進度確認中</p>
    <p id="estimate-speed-average" class="queue-estimate-result" hidden style="font-size:clamp(24px,4vw,32px);margin:12px 0;color:#243aaf"></p>
@@ -298,8 +299,6 @@ document.getElementById('refresh').addEventListener('click',reloadQueueBoard);
 </script>
 <script src="wait-estimates.js?v=14" defer></script>
 <script src="queue-ocr.js?v=2" defer></script>
-<script>
-(()=>{const key='clinicStaffTokenV1',url='https://script.google.com/macros/s/AKfycbzk_22El4D_ffkzHbyrqEE2cY72rLVkqZJglo1P1c0d4MZObTdANQCswmRNQGpumzM0Aw/exec';let last='',busy=false;window.addEventListener('clinic-queue-ocr',async e=>{const token=localStorage.getItem(key),d=e.detail||{},label=document.getElementById('roster-session').textContent,session=['早診','午診','晚診'].find(s=>label.includes(s)),doctor=document.getElementById('roster-doctor').textContent;if(!token||!session||!doctor||doctor==='—'||!Number.isInteger(d.current)||!Number.isInteger(d.waiting)||busy)return;const sig=[new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Taipei'}),session,doctor,d.current,d.waiting].join('|');if(sig===last)return;busy=true;try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'save',token,session,doctor,number:d.current,waiting:d.waiting,status:'看診中'})});const j=await r.json();if(j.ok)last=sig;else console.warn('診所同步：',j.error)}catch(e){console.warn('診所同步失敗',e)}finally{busy=false}})})();
-</script>
+<script src="clinic-staff-sync.js?v=1" defer></script>
 </body>
 </html>
