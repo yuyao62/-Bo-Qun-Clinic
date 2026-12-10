@@ -87,6 +87,9 @@ header{height:auto;min-height:220.8px;padding:28px 0}
 .queue-estimate-card{min-width:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
 .queue-estimate-card h3{margin:0;font-size:17px;color:var(--ink)}
 .queue-estimate-card p{margin:4px 0}
+.queue-session-overview{margin:8px 0 12px;padding:8px 10px;border-radius:8px;background:var(--cream)}
+.queue-session-overview p{margin:0;font-size:14px}
+.queue-session-overview .queue-estimate-small{margin-top:3px;font-size:12px}
 .queue-estimate-baseline,.queue-estimate-small,.queue-estimate-source{font-size:13px;color:var(--muted)}
 .queue-estimate-result{font-size:clamp(19px,3.6vw,25px);font-weight:800;color:#243aaf;line-height:1.4;overflow-wrap:anywhere}
 .queue-estimate-source,.queue-estimate-disclaimer{grid-column:1/-1;margin:0}
@@ -118,6 +121,11 @@ header{height:auto;min-height:220.8px;padding:28px 0}
  <section class="queue-estimates" aria-label="叫號速度與候診時間估算">
   <div class="queue-estimate-card">
    <h3>目前看診進度</h3>
+   <div class="queue-session-overview">
+    <p><strong>本診整體總評</strong> <span id="estimate-session-summary" role="status">等待候診看板資料</span></p>
+    <p id="estimate-session-detail" class="queue-estimate-small" hidden></p>
+   </div>
+   <h4 style="margin:0;font-size:14px">近期叫號速度</h4>
    <div class="queue-ocr-controls">
     <button class="refresh" id="queue-ocr-button" type="button" aria-describedby="queue-ocr-status" hidden>啟用 OCR</button>
     <span id="queue-ocr-status" class="queue-estimate-small" role="status">選擇分享目前分頁後，會自動讀取候診看板。</span>
@@ -271,7 +279,7 @@ renderRoster();setInterval(renderRoster,30000);refreshNotices();setInterval(refr
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderRoster()});
 document.getElementById('refresh').addEventListener('click',()=>{frame.src=FRAME_URL;});
 </script>
-<script src="wait-estimates.js?v=12" defer></script>
+<script src="wait-estimates.js?v=13" defer></script>
 <script src="queue-ocr.js?v=1" defer></script>
 </body>
 </html>

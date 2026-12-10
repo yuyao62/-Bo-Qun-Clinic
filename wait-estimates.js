@@ -156,7 +156,20 @@
     return { deviation, magnitude, grade, message };
   }
 
-  function displaySpeed(speed, hasQueue, closed=false, ocrReading=null) {
+  function displaySessionOverview(speed, closed) {
+    const summary = get("estimate-session-summary");
+    const detail = get("estimate-session-detail");
+    const text = speed ? paceComparison(speed.average).message +
+      " · 初估每號約 " + showNumber.format(speed.average) + " 分鐘"
+      : closed ? "本時段暫停估算" : "等待候診看板資料";
+
+    if (summary.textContent !== text) summary.textContent = text;
+    detail.hidden = !speed;
+    detail.textContent = speed ? "依表定開診 " + speed.start +
+      " 及目前門診序自 1 號起算，跳號或延後開診時可能有差異。" : "";
+  }
+
+  function displaySpeed(speed, closed=false, ocrReading=null) {
     const result = get("estimate-speed");
     const detail = get("estimate-speed-detail");
     const average = get("estimate-speed-average");
@@ -167,11 +180,8 @@
       : "";
     if (!speed) {
       result.style.color = "";
-      result.textContent = closed ? "本時段暫停估算"
-        : hasQueue ? "尚無有效門診進度" : "目前進度確認中";
-      detail.textContent = closed ? "" : hasQueue
-        ? "門診開始且叫號大於零後即可估算。"
-        : "請啟用 OCR，讓網頁自動辨識上方候診看板。";
+      result.textContent = closed ? "本時段暫停估算" : "目前進度確認中";
+      detail.textContent = closed ? "" : "啟用 OCR 後，網頁會依本診的叫號變化估算。";
       if (ocrReading) {
         if (ocrReading.waiting === 0) {
           result.textContent = "目前無人候診";
@@ -193,9 +203,7 @@
     const comparison = difference < 0.05 ? "接近每號 4 分鐘的基準"
       : "每號用時比基準" + (deviation < 0 ? "少 " : "多 ") + showNumber.format(difference) +
         " 分鐘（" + showNumber.format(magnitude) + "%）";
-    detail.textContent = ocrReading
-      ? "依本診 " + speed.intervals + " 段叫號間隔估算，" + comparison + "。"
-      : "依表定開診時間估算，" + comparison + "。";
+    detail.textContent = "依本診 " + speed.intervals + " 段叫號間隔估算，" + comparison + "。";
   }
 
   function render() {
@@ -215,16 +223,20 @@
     const answer = get("estimate-answer");
     const detail = get("estimate-answer-detail");
 
+    const overall = sessionSpeed(latest?.current, latest?.at);
+    displaySessionOverview(overall, closed);
+
     if (closed) {
       status.textContent = "目前非表定門診或休診。";
-      displaySpeed(null,false,true);
+      displaySpeed(null, true);
       answer.textContent = "本時段暫停估算";
       detail.textContent = "";
       return;
     }
 
-    const speed = freshOCR ? observedSpeed(freshOCR) : sessionSpeed(latest?.current, latest?.at);
-    displaySpeed(speed, Boolean(latest), false, freshOCR);
+    const recent = observedSpeed(freshOCR);
+    const speed = freshOCR ? recent : overall;
+    displaySpeed(recent, false, freshOCR);
     if (manualCurrent !== null) {
       status.textContent = "手動輸入 · 目前叫 "+manualCurrent+" 號"+
         (waiting === null ? "" : " · 等待 "+waiting+" 人");
