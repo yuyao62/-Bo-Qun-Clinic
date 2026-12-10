@@ -2,11 +2,15 @@
   "use strict";
 
   const scanInterval = 3000;
+  const readingTimeout = 12000;
+  const retryDelay = 18000;
+  const minimumReloadGap = 90000;
   const gridWidth = 12;
   const gridHeight = 18;
   const target = document.getElementById("live-crop");
-  const stage = document.getElementById("live-stage");
   const zoom = document.getElementById("live-zoom");
+  const boardNote = document.getElementById("live-ocr-note");
+  const dockNote = document.getElementById("live-stage-ocr-note");
   const button = document.getElementById("queue-ocr-button");
   const status = document.getElementById("queue-ocr-status");
   const devices = navigator.mediaDevices;
@@ -30,7 +34,10 @@
   let track;
   let timer;
   let previous;
-  let lastConfirmed = 0;
+  let lastConfirmed = null;
+  let missingSince = null;
+  let lastReload = -Infinity;
+  let retried = false;
 
   function bounds(points) {
     return points.reduce((box, [x, y]) => ({
@@ -166,7 +173,7 @@
       left: 0, top: 0, right: image.width - 1, bottom: image.height - 1
     }, (r, g, b) => r >= 155 && r - g > 80 && b - g > 45);
     const call = readDigits(currentInk, 4, 4);
-    if (!call || Number(call) === 0) return null;
+    if (!call) return null;
 
     const box = bounds(currentInk);
     const height = box.bottom - box.top + 1;
@@ -185,21 +192,44 @@
   }
 
   function clearReading() {
-    previous = null;
-    if (lastConfirmed) publish(null);
-    lastConfirmed = 0;
-  }
-
-  function waitForReading(message) {
-    previous = null;
-    if (Date.now() - lastConfirmed >= 12000) {
-      clearReading();
-      setStatus(message);
-    }
+    if (lastConfirmed !== null) publish(null);
+    lastConfirmed = null;
   }
 
   function setStatus(message) {
     if (status.textContent !== message) status.textContent = message;
+  }
+
+  function showBoardNote(message) {
+    setStatus(message);
+    boardNote.textContent = message;
+    boardNote.hidden = false;
+  }
+
+  function waitForReading(message, boardMissing = false) {
+    previous = null;
+    const now = Date.now();
+    missingSince = boardMissing ? missingSince ?? now : null;
+    if (lastConfirmed !== null && now - lastConfirmed < readingTimeout) return;
+    clearReading();
+
+    if (boardMissing) {
+      if (now - missingSince < retryDelay) {
+        showBoardNote("正在等待原站候診看板資料。");
+        return;
+      }
+      const open = typeof getSchedule !== "function" || !getSchedule().closed;
+      if (open && !retried && now - lastReload >= minimumReloadGap) {
+        retried = true;
+        lastReload = now;
+        reloadQueueBoard();
+      }
+      if (retried && now - lastReload < readingTimeout) {
+        showBoardNote("正在重新載入原站看板…");
+        return;
+      }
+    }
+    showBoardNote(message);
   }
 
   function stop(message) {
@@ -209,21 +239,19 @@
     video.srcObject = null;
     if (canvas.width !== 0) canvas.width = canvas.height = 0;
     zoom.classList.remove("ocr-docked");
+    dockNote.hidden = true;
+    boardNote.hidden = true;
+    previous = null;
+    missingSince = null;
+    retried = false;
     clearReading();
     button.textContent = "啟用 OCR";
     button.disabled = false;
     setStatus(message);
   }
 
-  function dockBoard() {
-    const rect = stage.getBoundingClientRect();
-    // Keep the shared board visible while the patient reads the estimate.
-    zoom.classList.toggle("ocr-docked", rect.top < 0 || rect.bottom > innerHeight);
-  }
-
   function scan() {
     try {
-      dockBoard();
       if (track.muted || video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
         waitForReading("等待分頁畫面，請回到本頁查看候診看板。");
         return;
@@ -238,12 +266,20 @@
       context.drawImage(video, 0, 0, width, height);
       const reading = readBoard(context.getImageData(0, 0, width, height));
       if (!reading) {
-        waitForReading("尚未辨識到門診序。請確認候診看板已載入。");
+        waitForReading("原站看板尚未提供可辨識的門診序。可點「重新載入原站」。", true);
         return;
       }
       const prior = previous;
       previous = reading;
       if (prior?.call !== reading.call) return;
+      missingSince = null;
+      retried = false;
+      if (Number(reading.call) === 0) {
+        clearReading();
+        showBoardNote("目前尚未叫號。");
+        return;
+      }
+      boardNote.hidden = true;
       const waiting = prior.waiting === reading.waiting ? reading.waiting : null;
       lastConfirmed = Date.now();
       setStatus("OCR 已辨識門診序 " + reading.call + (waiting === null ? "" : "・等待 " + waiting + " 人"));
@@ -275,7 +311,10 @@
       const captureTrack = track;
       track.addEventListener("ended", () => stop("分頁分享已結束。"), { once: true });
       if (!templates) templates = digitTemplates();
-      dockBoard();
+      // Keep the same captured element in the viewport throughout the OCR session.
+      zoom.classList.add("ocr-docked");
+      dockNote.hidden = false;
+      showBoardNote("正在讀取候診看板…");
       // Attach the stream only after the browser has cropped it to the board.
       await captureTrack.cropTo(await CropTarget.fromElement(target));
       if (track !== captureTrack || captureTrack.readyState !== "live") return;

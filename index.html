@@ -82,6 +82,8 @@ header{height:auto;min-height:220.8px;padding:28px 0}
 }
 .queue-estimates{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:18px;padding:24px;border-top:1px solid var(--line);background:#f6f8fd}
 #live-zoom.ocr-docked{position:fixed;top:12px;right:12px;z-index:10;box-shadow:0 2px 14px #1f2b5233}
+.live-ocr-note{position:absolute;top:100%;inset-inline:0;padding:7px 10px;background:#fff;border:1px solid var(--line);border-radius:0 0 8px 8px;color:var(--muted);font-size:12px;line-height:1.5}
+.live-stage-ocr-note{color:var(--muted);font-size:13px;text-align:center}
 .queue-ocr-controls{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:8px 0}
 .queue-estimate-card input[readonly]{background:var(--cream);color:var(--ink)}
 .queue-estimate-card{min-width:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
@@ -115,7 +117,14 @@ header{height:auto;min-height:220.8px;padding:28px 0}
  <div class="dashboard-top"><h2 id="queue-title">門診候診資訊</h2><span class="badge good">候診數字依原站</span></div>
  <div class="queue-info-layout">
   <section class="roster-panel" aria-labelledby="roster-label"><p class="roster-label" id="roster-label">門診表排班醫師</p><p class="roster-doctor" id="roster-doctor" aria-live="polite">—</p><p class="roster-session" id="roster-session"></p><a class="roster-link" href="#schedule">依每週門診表 →</a></section>
-  <div class="queue-numbers"><div class="live-frame-stage" id="live-stage"><div class="live-frame-zoom" id="live-zoom"><div class="live-frame-crop" id="live-crop"><iframe id="live-queue" title="博群診所原站候診資訊：門診序為看診號碼，等待為候診人數" src="https://wroom.vision.com.tw/MainPage/ClinicInfo.aspx?CliID=QCpjCdqyOd8V%2buKpwwfjbg==#dnn_ctr655_ViewVWWL_Clinics_mcsModuleCont_ctl00_visWInfos_gvwCRoom" scrolling="no" loading="eager" tabindex="-1"></iframe></div></div></div>
+  <div class="queue-numbers">
+   <div class="live-frame-stage" id="live-stage">
+    <p class="live-stage-ocr-note" id="live-stage-ocr-note" hidden>辨識期間，候診看板顯示於右上方。</p>
+    <div class="live-frame-zoom" id="live-zoom">
+     <div class="live-frame-crop" id="live-crop"><iframe id="live-queue" title="博群診所原站候診資訊：門診序為看診號碼，等待為候診人數" src="https://wroom.vision.com.tw/MainPage/ClinicInfo.aspx?CliID=QCpjCdqyOd8V%2buKpwwfjbg==#dnn_ctr655_ViewVWWL_Clinics_mcsModuleCont_ctl00_visWInfos_gvwCRoom" scrolling="no" loading="eager" tabindex="-1"></iframe></div>
+     <p class="live-ocr-note" id="live-ocr-note" hidden aria-hidden="true"></p>
+    </div>
+   </div>
  </div></div>
  <div class="dashboard-bottom"><div class="time"><p>門診序＝目前看診號碼・等待＝候診人數</p><p>數字由原站約每 60 秒更新</p></div><button class="refresh" id="refresh" type="button">↻ 重新載入原站</button></div>
  <section class="queue-estimates" aria-label="叫號速度與候診時間估算">
@@ -277,9 +286,14 @@ function renderRoster(){
 }
 renderRoster();setInterval(renderRoster,30000);refreshNotices();setInterval(refreshNotices,120000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderRoster()});
-document.getElementById('refresh').addEventListener('click',()=>{frame.src=FRAME_URL;});
+function reloadQueueBoard(){
+ const url=new URL(FRAME_URL);
+ url.searchParams.set('_',Date.now());
+ frame.src=url.href;
+}
+document.getElementById('refresh').addEventListener('click',reloadQueueBoard);
 </script>
 <script src="wait-estimates.js?v=14" defer></script>
-<script src="queue-ocr.js?v=1" defer></script>
+<script src="queue-ocr.js?v=2" defer></script>
 </body>
 </html>
